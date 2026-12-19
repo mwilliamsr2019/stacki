@@ -1,12 +1,14 @@
-FROM centos:7
+ARG UBUNTU_VERSION=22.04
+FROM ubuntu:${UBUNTU_VERSION}
+
+ARG DEBIAN_FRONTEND=noninteractive
 WORKDIR /tmp
 
 EXPOSE 6379
 
-RUN yum install -y epel-release
-RUN yum install -y python2-pip redis
-RUN pip install j2cli
-RUN pip install j2cli[yaml]
+RUN apt-get update && apt-get install -y --no-install-recommends \
+	python3 python3-pip python3-venv redis-server
+RUN python3 -m venv /opt/j2 && /opt/j2/bin/pip install j2cli[yaml]
 
 COPY redis.conf.j2 .
 COPY start.sh      /

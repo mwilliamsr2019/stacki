@@ -26,10 +26,26 @@ mkdir -p /export/stack/pallets
 tar -xf stacki.tar -C /export/stack/pallets
 
 pushd /export/stack/pallets
-cd stacki/*/*/*/*/RPMS/
-for pkg in foundation-python stack-command stack-pylib; do
-	yum install -y $pkg-*.rpm
+package_dir=""
+for candidate in stacki/*/*/*/*/DEBS stacki/*/*/*/*/debs stacki/*/*/*/*/RPMS; do
+	if [ -d "$candidate" ]; then
+		package_dir="$candidate"
+		break
+	fi
 done
+
+if [ -n "$package_dir" ] && [ -d "$package_dir" ]; then
+	pushd "$package_dir"
+	for pkg in foundation-python stack-command stack-pylib; do
+		if ls $pkg-*.deb >/dev/null 2>&1; then
+			dpkg -i $pkg-*.deb
+			apt-get install -y --fix-broken
+		elif ls $pkg-*.rpm >/dev/null 2>&1; then
+			yum install -y $pkg-*.rpm
+		fi
+	done
+	popd
+fi
 
 popd
 

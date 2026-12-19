@@ -6,7 +6,7 @@ ability to build backend machines from this Frontend is not
 supported. This is only the first step to exploring how to blow Stacki
 apart into several containers.
 
-Docker support only exists for CentOS (sorry SLES) at this time.
+Docker support is available for Ubuntu 22.04 and 24.04.
 
 ## Pre-Reqs
 
@@ -22,6 +22,13 @@ allocation at least 8GBs RAM, 2 CPUs, and 64GB of Disk.
 ```
 
 ## Running
+
+The frontend defaults to Ubuntu 22.04. Set `UBUNTU_VERSION=24.04` to run
+the 24.04 variant:
+
+```
+UBUNTU_VERSION=24.04 docker-compose up -d
+```
 
 Start the container using a persistent volume for `/root`. If the
 `develop` volume does not already exist, docker will create it for

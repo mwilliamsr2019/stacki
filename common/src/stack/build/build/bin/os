@@ -29,6 +29,19 @@ case $OS in
 		echo sles
 	elif [ -f /etc/SUSE-brand ]; then
 		echo sles
+	elif [ -f /etc/os-release ]; then
+		. /etc/os-release
+		case "$ID" in
+			ubuntu)
+				echo ubuntu
+				;;
+			debian)
+				echo ubuntu
+				;;
+			*)
+				echo linux
+				;;
+		esac
 	else
 		echo linux
 	fi

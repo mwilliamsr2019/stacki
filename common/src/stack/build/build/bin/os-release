@@ -19,6 +19,10 @@ elif [[ "$NAME" == "SLES" && "$VERSION" == "15-SP1" ]]; then
 	RELEASE="SLES15"
 elif [[ "$NAME" == "openSUSE Leap" && "$VERSION" == "15.1" ]]; then
 	RELEASE="SLES15"
+elif [[ "$NAME" == "Ubuntu" && "$VERSION_ID" == "22.04" ]]; then
+	RELEASE="ubuntu22.04"
+elif [[ "$NAME" == "Ubuntu" && "$VERSION_ID" == "24.04" ]]; then
+	RELEASE="ubuntu24.04"
 else
 	RELEASE='unknown'
 fi
@@ -35,6 +39,12 @@ case $RELEASE in
 		;;
 	*SLES15*)
 		echo sles15
+		;;
+	ubuntu22.04)
+		echo ubuntu22.04
+		;;
+	ubuntu24.04)
+		echo ubuntu24.04
 		;;
 	*)
 		echo unknown

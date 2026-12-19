@@ -8,7 +8,9 @@ services:
     build:
       context: ..
       dockerfile: docker/frontend/Dockerfile
-    image: stacki/frontend-centos:latest
+      args:
+        UBUNTU_VERSION: ${UBUNTU_VERSION:-22.04}
+    image: stacki/frontend-ubuntu:${UBUNTU_VERSION:-22.04}
     hostname: frontend
     privileged: true
     ports:
@@ -23,6 +25,8 @@ services:
   redis:
     build:
       context: redis
+      args:
+        UBUNTU_VERSION: ${UBUNTU_VERSION:-22.04}
     image: stacki/redis
     hostname: redis
     environment:

@@ -113,6 +113,9 @@ def installrpms(pkgs):
 		cmd = [ 'yum', '-y', 'install' ]
 	elif osname == 'sles':
 		cmd = [ 'zypper', 'install', '-y', '-f' ]
+	elif osname == 'ubuntu':
+		subprocess.call(['apt-get', 'update'])
+		cmd = [ 'apt-get', 'install', '-y', '--no-install-recommends' ]
 	cmd += pkgs
 	return run(cmd)
 
@@ -136,6 +139,8 @@ def find_repos(iso, stacki_only=False):
 			repodirs.append(os.path.join(path, 'suse'))
 		elif 'repodata' in dirs:
 			repodirs.append(path)
+		elif osname == 'ubuntu' and ('dists' in dirs or 'pool' in dirs):
+			repodirs.append(path)
 
 	return repodirs
 
@@ -153,6 +158,8 @@ def repoconfig(stacki_iso, extra_isos):
 			repodir = '/etc/yum.repos.d'
 		elif osname == 'sles':
 			repodir = '/etc/zypp/repos.d'
+		elif osname == 'ubuntu':
+			repodir = '/etc/apt'
 
 		mkdir_cmd = ['mkdir', '-p', f'{repodir}/save']
 		run_and_warn(mkdir_cmd)
@@ -178,6 +185,12 @@ def repoconfig(stacki_iso, extra_isos):
 				repofile.write('baseurl=file://%s\n' % (repo))
 				repofile.write('assumeyes=1\n')
 				repofile.write('gpgcheck=no\n\n')
+	elif osname == 'ubuntu':
+		os.makedirs('/etc/apt/sources.list.d', exist_ok=True)
+		with open('/etc/apt/sources.list.d/stacki.list', 'w') as repofile:
+			for repo in repos:
+				count += 1
+				repofile.write('deb [trusted=yes] file://%s ./\n' % repo)
 	elif osname == 'sles':
 		with open('/etc/zypp/repos.d/stacki.repo', 'w') as repofile:
 			for repo in repos:
@@ -217,6 +230,15 @@ if os.path.exists('/etc/redhat-release'):
 	osname = 'redhat'
 elif os.path.exists('/etc/SuSE-release') or os.path.exists('/etc/SUSE-brand'):
 	osname = 'sles'
+elif os.path.exists('/etc/os-release'):
+	with open('/etc/os-release') as os_release:
+		os_release_text = os_release.read()
+	if 'ID=ubuntu' in os_release_text or 'ID_LIKE=ubuntu' in os_release_text:
+		osname = 'ubuntu'
+	else:
+		logger.error('Unrecognized operating system\n')
+		usage()
+		sys.exit(-1)
 else:
 	logger.error('Unrecognized operating system\n')
 	usage()
@@ -286,6 +308,8 @@ pkgs = [
 
 if osname == 'redhat':
 	pkgs.append('foundation-redhat')
+elif osname == 'ubuntu':
+	pkgs.append('foundation-ubuntu')
 
 # Workaround to add new packages but not break this script for older stacki releases
 new_pkgs = [

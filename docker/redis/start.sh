@@ -11,6 +11,6 @@ redis:
   password: ${REDIS_PASSWORD}
 EOF
 
-j2 -o /etc/redis.conf redis.conf.j2 redis.yaml
+/opt/j2/bin/j2 -o /etc/redis.conf redis.conf.j2 redis.yaml
 
 /usr/bin/redis-server /etc/redis.conf

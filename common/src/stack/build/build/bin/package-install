@@ -26,6 +26,16 @@ yum() {
 	done
 }
 
+apt() {
+	/usr/bin/apt-get update
+	for p in "$@"; do
+		if [ $meta == 1 ]; then
+			continue
+		fi
+		/usr/bin/apt-get install -y --no-install-recommends "$p"
+	done
+}
+
 meta=0
 while getopts "m" opt; do
 	case $opt in
@@ -47,6 +57,9 @@ sles)
 	;;
 redhat)
 	yum "$@"
+	;;
+ubuntu)
+	apt "$@"
 	;;
 esac
 

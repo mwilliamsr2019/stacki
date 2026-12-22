@@ -1,0 +1,21 @@
+<stack:stack>
+
+	<stack:description>
+	Reset Ubuntu backend hosts to local-disk boot after provisioning.
+	</stack:description>
+
+	<stack:script stack:stage="install-post">
+		pxeserver=&Kickstart_PrivateAddress;
+		curl_cmd=/usr/bin/curl
+
+		if [ -f /bin/curl ]; then
+			curl_cmd=/bin/curl
+		fi
+
+		pxe_cgi_url="http://${pxeserver}/install/sbin/public/setPxeboot.cgi"
+		"${curl_cmd}" --fail --silent --show-error --get \
+			--data-urlencode 'params={"action":"os"}' \
+			--output /dev/null "${pxe_cgi_url}"
+	</stack:script>
+
+</stack:stack>

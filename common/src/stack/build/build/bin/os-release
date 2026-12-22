@@ -8,45 +8,15 @@
 
 
 if [ -f /etc/os-release ]; then
-    source /etc/os-release
+	source /etc/os-release
+	if [ "$ID" = "ubuntu" ]; then
+		case "$VERSION_ID" in
+			22.04|24.04)
+				echo "ubuntu$VERSION_ID"
+				exit 0
+				;;
+		esac
+	fi
 fi
 
-if [ -f /etc/redhat-release ]; then
-	RELEASE=`cat /etc/redhat-release`
-elif [ -f /etc/SuSE-release ]; then
-	RELEASE=`head -1 /etc/SuSE-release`
-elif [[ "$NAME" == "SLES" && "$VERSION" == "15-SP1" ]]; then
-	RELEASE="SLES15"
-elif [[ "$NAME" == "openSUSE Leap" && "$VERSION" == "15.1" ]]; then
-	RELEASE="SLES15"
-elif [[ "$NAME" == "Ubuntu" && "$VERSION_ID" == "22.04" ]]; then
-	RELEASE="ubuntu22.04"
-elif [[ "$NAME" == "Ubuntu" && "$VERSION_ID" == "24.04" ]]; then
-	RELEASE="ubuntu24.04"
-else
-	RELEASE='unknown'
-fi
-
-case $RELEASE in
-	*release?7.*)
-		echo redhat7
-		;;
-	*SUSE*11*)
-		echo sles11
-		;;
-	*SUSE*12*)
-		echo sles12
-		;;
-	*SLES15*)
-		echo sles15
-		;;
-	ubuntu22.04)
-		echo ubuntu22.04
-		;;
-	ubuntu24.04)
-		echo ubuntu24.04
-		;;
-	*)
-		echo unknown
-		;;
-esac
+echo unknown

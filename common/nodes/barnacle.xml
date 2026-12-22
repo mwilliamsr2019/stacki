@@ -18,7 +18,7 @@
 	</stack:package>
 
 
-<stack:script>
+<stack:script stack:cond="platform != 'docker'">
 
 <!-- download and add the stacki pallet -->
 <stack:eval stack:shell="/opt/stack/bin/python3">

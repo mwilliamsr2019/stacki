@@ -15,7 +15,14 @@ include $(STACKBUILD)/etc/CCRules.mk
 #BOOTSTRAP.sles   =
 #	$(STACKBUILD)/bin/package-install $(BOOTSTRAP) $(BOOTSTRAP.$(OS))
 
-bootstrap rpm: src
+bootstrap: src
+	for x in src/*; do $(MAKE) -C $$x deb; done
+	apt-get install -y $(ROLLROOT)/build-$(ROLL)-$(STACK)/DEBS/$(DEBIAN.ARCH)/foundation-python-*.deb
+	cp manifest.d/*.manifest $(ROLLROOT)/common/manifest.d/
+	cp nodes/*.xml $(ROLLROOT)/common/nodes/
+	cp graph/*.xml $(ROLLROOT)/common/graph/
+
+deb pkg: src
 	-for x in src/*; do $(MAKE) -C $$x $@; done
 	cp manifest.d/*.manifest $(ROLLROOT)/common/manifest.d/
 	cp nodes/*.xml $(ROLLROOT)/common/nodes/
@@ -31,6 +38,7 @@ endif
 	$(MAKE) clean
 	# Add required poetry and tomlkit packages so that pip2src runs correctly.
 	/opt/stack/bin/python3 -m ensurepip
+	/opt/stack/bin/python3 -m pip install --upgrade pip==24.3.1
 	/opt/stack/bin/python3 -m pip install poetry==1.0.0
 	/opt/stack/bin/python3 -m pip install tomlkit==0.5.8
 # Dat dere support release is still on 3.6, and doesn't have dataclasses built in.

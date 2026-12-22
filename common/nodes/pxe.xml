@@ -18,7 +18,13 @@ tftp
 stack-&os;-&release;-images
 </stack:package>
 
-<stack:package stack:cond="not (os == 'sles' and os.version == '15.x')">
+<stack:package stack:cond="os == 'ubuntu'">
+tftpd-hpa
+pxelinux
+syslinux-common
+</stack:package>
+
+<stack:package stack:cond="not (os == 'ubuntu' or (os == 'sles' and os.version == '15.x'))">
 xinetd
 </stack:package>
 
@@ -27,7 +33,7 @@ syslinux
 stack-pxeboot
 </stack:package>
 
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="os != 'ubuntu'">
 
 <!-- pxe needs a tftp server - unit files in /etc override system defaults -->
 <stack:file stack:name="/etc/systemd/system/tftp.service">
@@ -55,6 +61,24 @@ cp -R /usr/share/syslinux/* /tftpboot/pxelinux/
 systemctl enable tftp.socket
 systemctl start tftp.socket
 
+</stack:script>
+
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+<stack:file stack:name="/etc/default/tftpd-hpa">
+TFTP_USERNAME="tftp"
+TFTP_DIRECTORY="/tftpboot/pxelinux"
+TFTP_ADDRESS=":69"
+TFTP_OPTIONS="--secure --verbose"
+</stack:file>
+
+mkdir -p /tftpboot/pxelinux/pxelinux.cfg /tftpboot/pxelinux/uefi
+chown root.apache /tftpboot/pxelinux/pxelinux.cfg
+chmod 775 /tftpboot/pxelinux/pxelinux.cfg
+
+install -m 0644 /usr/lib/PXELINUX/pxelinux.0 /tftpboot/pxelinux/
+cp -R /usr/lib/syslinux/modules/bios/* /tftpboot/pxelinux/
+
+systemctl enable --now tftpd-hpa
 </stack:script>
 
 

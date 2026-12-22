@@ -1,0 +1,7 @@
+<stack:stack>
+
+	<stack:description>
+	SELinux is not used on Ubuntu hosts.
+	</stack:description>
+
+</stack:stack>

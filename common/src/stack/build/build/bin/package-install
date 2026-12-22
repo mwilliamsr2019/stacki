@@ -6,34 +6,13 @@
 # https://github.com/Teradata/stacki/blob/master/LICENSE.txt
 # @copyright@
 
-zypper() {
-	for p in "$@"; do
-		if [ $meta == 1 ]; then
-			/usr/bin/zypper in -y -t pattern "$p"
-		else
-			/usr/bin/zypper in -y -- "$p"
-		fi
-	done
-}
-
-yum() {
-	for p in "$@"; do
-		if [ $meta == 1 ]; then
-			/usr/bin/yum -y group install "$p"
-		else
-			/usr/bin/yum -y install "$p"
-		fi
-	done
-}
-
 apt() {
+	if [ "$meta" -eq 1 ]; then
+		echo "Ubuntu package groups are not supported; list the required packages explicitly." >&2
+		return 2
+	fi
 	/usr/bin/apt-get update
-	for p in "$@"; do
-		if [ $meta == 1 ]; then
-			continue
-		fi
-		/usr/bin/apt-get install -y --no-install-recommends "$p"
-	done
+	/usr/bin/apt-get install -y --no-install-recommends "$@"
 }
 
 meta=0
@@ -52,14 +31,12 @@ shift $(($OPTIND - 1))
 
 path=`dirname $0`
 case `$path/os` in
-sles)
-	zypper "$@"
-	;;
-redhat)
-	yum "$@"
-	;;
 ubuntu)
-	apt "$@"
+	apt "$@" || exit $?
+	;;
+*)
+	echo "Unsupported operating system: `$path/os`" >&2
+	exit 1
 	;;
 esac
 

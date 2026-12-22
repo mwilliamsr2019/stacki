@@ -17,7 +17,8 @@ def build_repo_files(box_data, repo_template):
 def rewrite_repofile():
 	''' re-write the stacki.repo file '''
 	_exec("""
+		set -o pipefail
 		/opt/stack/bin/stack report host repo localhost |
 		/opt/stack/bin/stack report script |
-		/bin/sh
-		""", shell=True, check=True)
+		/bin/bash
+		""", shell=True, executable='/bin/bash', check=True)

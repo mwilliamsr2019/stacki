@@ -14,10 +14,10 @@ import stack.commands
 
 class Command(stack.commands.sync.command):
 	"""
-	Rebuild the DNS configuration files, then restart named.
+	Rebuild the DNS configuration files, then restart the DNS service.
 
 	<example cmd='sync dns'>
-	Rebuild the DNS configuration files, then restart named.
+	Rebuild the DNS configuration files, then restart the DNS service.
 	</example>
 	"""
 
@@ -29,10 +29,9 @@ class Command(stack.commands.sync.command):
 
 		# only start named if we have networks with dns=True and those nets have zones defined.
 		nets = [net for net in self.call('list.network', ['dns=true']) if net['zone']]
-
 		if nets:
-			self._exec('systemctl enable named'.split())
-			self._exec('systemctl restart named'.split())
+			self._exec(['systemctl', 'enable', 'named'])
+			self._exec(['systemctl', 'restart', 'named'])
 		else:
-			self._exec('systemctl disable named'.split())
-			self._exec('systemctl stop named'.split())
+			self._exec(['systemctl', 'disable', 'named'])
+			self._exec(['systemctl', 'stop', 'named'])

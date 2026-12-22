@@ -1,0 +1,15 @@
+<stack:stack>
+
+	<stack:description>
+	Apply Stacki SSH server policy on Ubuntu backend hosts.
+	</stack:description>
+
+	<stack:script stack:stage="install-post" stack:cond="not ssh.use_dns">
+		<stack:file stack:name="/etc/ssh/sshd_config.d/20-stacki.conf">
+UseDNS no
+		</stack:file>
+		/usr/sbin/sshd -t
+		systemctl reload ssh
+	</stack:script>
+
+</stack:stack>

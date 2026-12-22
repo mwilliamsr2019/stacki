@@ -1,0 +1,31 @@
+<graph>
+
+	<description>
+	Ubuntu backend provisioning graph.
+	</description>
+
+	<order head="backend">
+		<tail>base</tail>
+	</order>
+
+	<order head="TAIL">
+		<tail>backend</tail>
+	</order>
+
+	<edge from="backend">
+		<to>client</to>
+	</edge>
+
+	<edge from="client">
+		<to>base</to>
+		<to>ludicrous-client</to>
+		<to>networking-client</to>
+		<to>pxeboot</to>
+		<to>repo-client</to>
+		<to>resolv</to>
+		<to>routes-client</to>
+		<to>ssh-client</to>
+		<to>time-client</to>
+	</edge>
+
+</graph>

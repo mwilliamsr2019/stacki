@@ -11,6 +11,12 @@ def rewrite_frontend_repo_file(command_run_method):
 	@wraps(command_run_method)
 	def wrapper(*args, **kwargs):
 		command_obj = args[0]
+		if any(
+			row['value'] == 'docker'
+			for row in command_obj.call('list.attr', ['attr=platform'])
+		):
+			return command_run_method(*args, **kwargs)
+
 		original_box_data = command_obj.call('list.box', [command_obj.db.getHostBox('localhost')])
 		command_run_method(*args, **kwargs)
 		new_box_data = command_obj.call('list.box', [command_obj.db.getHostBox('localhost')])

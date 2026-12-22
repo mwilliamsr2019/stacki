@@ -27,6 +27,7 @@ from stack.argument_processors.host import HostArgProcessor
 import stack.bootable
 import stack.commands
 import stack.dist
+import stack.gen
 import stack.file
 import stack.roll
 import stack.util
@@ -73,11 +74,19 @@ class Builder:
 		basedir = os.getcwd()
 		palletdir = os.path.join(basedir, 'disk1', name, version,
 			release, OS, arch)
-		os.chdir(palletdir)
-
-		subprocess.call(['createrepo', '.'])
-
-		os.chdir(basedir)
+		debdir = os.path.join(palletdir, 'DEBS')
+		os.makedirs(debdir, exist_ok=True)
+		with open(os.path.join(debdir, 'Packages'), 'wb') as packages:
+			proc = subprocess.run(
+				['dpkg-scanpackages', '.', '/dev/null'],
+				cwd=debdir,
+				stdout=packages,
+				stderr=subprocess.PIPE,
+				check=False)
+		if proc.returncode:
+			raise CommandError(self, 'Unable to create Debian repository metadata: %s' %
+				proc.stderr.decode())
+		subprocess.run(['gzip', '-kf', os.path.join(debdir, 'Packages')], check=True)
 
 
 	def copyXMLs(self, osname, name, version, release, arch):
@@ -193,6 +202,61 @@ class RollBuilder(Builder, stack.dist.Arch):
 		for e in dict.keys():
 			list.append(dict[e])
 		return list
+
+
+	def getDEBS(self, path):
+		"""Return compatible Debian packages from the requested tree."""
+
+		packages = {}
+		root = os.path.join(os.getcwd(), path)
+		for filename in glob.glob(os.path.join(root, '**', '*.deb'), recursive=True):
+			package = stack.file.DEBFile(filename)
+			if package.getPackageArch() not in self.getCPUs():
+				continue
+			name = package.getUniqueName() if newest else package.getFullName()
+			if name not in packages or package >= packages[name]:
+				packages[name] = package
+		return list(packages.values())
+
+
+	def getExternalDEBS(self):
+		"""Download Debian packages required by the enabled host profile."""
+
+		attrs = {row['attr']: row['value']
+			for row in self.call('list.host.attr', ['localhost'])}
+		xml = self.command('list.node.xml',
+			['everything', 'eval=n', 'attrs=%s' % attrs])
+		generator = stack.gen.Generator()
+		generator.setOS('ubuntu')
+		generator.setArch(self.arch)
+		generator.parse(xml.encode('ascii', 'ignore'))
+		package_set = generator.packageSet.getPackages()
+		selected = sorted({
+			package
+			for node_packages in package_set['enabled'].values()
+			for package in node_packages
+		})
+		groups = [package for package in selected if package.startswith('@')]
+		if groups:
+			raise CommandError(self, 'Ubuntu package groups are not supported: %s' %
+				', '.join(groups))
+		if not selected:
+			return ([], [])
+
+		destdir = os.path.join(os.getcwd(), 'DEBS')
+		os.makedirs(destdir, exist_ok=True)
+		cmd = [
+			'apt-get', '-y', '--download-only', '--reinstall',
+			'--no-install-recommends',
+			'-o', 'Dir::Cache::archives=%s/' % destdir,
+			'install',
+		]
+		proc = subprocess.run(cmd + selected, stdout=subprocess.PIPE,
+			stderr=subprocess.STDOUT, check=False)
+		if proc.returncode:
+			raise CommandError(self, 'Unable to download Ubuntu packages: %s' %
+				proc.stdout.decode())
+		return (self.getDEBS(destdir), [])
 
 
 	def spanDisks(self, files, disks=[]):
@@ -408,8 +472,7 @@ class RollBuilder(Builder, stack.dist.Arch):
 		# now, we can figure that out later.
 
 		list = []
-		if self.config.hasRPMS():
-			list.extend(self.getRPMS('RPMS'))
+		list.extend(self.getDEBS('DEBS'))
 
 		# Make a list of both required and optional packages.  The copy
 		# code is here since python is by-reference for everything.
@@ -419,7 +482,7 @@ class RollBuilder(Builder, stack.dist.Arch):
 
 		required = []
 		if self.config.hasRolls():
-			(required, optional) = self.getExternalRPMS()
+			(required, optional) = self.getExternalDEBS()
 			for file in list:
 				required.append(file)
 			print('Required Packages', len(required))
@@ -444,13 +507,10 @@ class RollBuilder(Builder, stack.dist.Arch):
 					    self.config.getRollOS(),
 					    self.config.getRollArch())
 
-			rpmsdir = 'RPMS'
-
 			os.makedirs(root)
-			if self.config.getRollOS() in [ 'redhat', 'sles' ]:
-				os.makedirs(os.path.join(root, rpmsdir))
-
-			# Symlink in all the RPMS
+			debsdir = 'DEBS'
+			if self.config.getRollOS() == 'ubuntu':
+				os.makedirs(os.path.join(root, debsdir))
 
 			for file in files:
 				try:
@@ -464,7 +524,7 @@ class RollBuilder(Builder, stack.dist.Arch):
 
 				if arch != 'src':
 					file.symlink(
-						os.path.join(root, rpmsdir,
+						os.path.join(root, debsdir,
 							     file.getName()))
 				if file in required:
 					del required[required.index(file)]
@@ -481,7 +541,7 @@ class RollBuilder(Builder, stack.dist.Arch):
 				       self.config.getRollArch(), id)
 
 			# write repodata
-			if self.config.getRollOS() in [ 'redhat', 'sles' ]:
+			if self.config.getRollOS() == 'ubuntu':
 				self.writerepo(self.config.getRollName(),
 					       self.config.getRollVersion(),
 					       self.config.getRollRelease(),
@@ -580,7 +640,7 @@ class MetaRollBuilder(Builder):
 			xml = os.path.join(tmp, roll.getRollName(),
 				roll.getRollVersionString(),
 				roll.getRollRelease(),
-				'redhat',
+				roll.getRollOS(),
 				roll.getRollArch(),
 				'roll-%s.xml' % roll.getRollName())
 

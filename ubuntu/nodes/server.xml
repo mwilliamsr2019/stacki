@@ -1,0 +1,17 @@
+<stack:stack>
+
+	<stack:description>
+	Ubuntu frontend package set.
+	</stack:description>
+
+	<stack:package>stack-admin</stack:package>
+	<stack:package>stack-templates</stack:package>
+	<stack:package>stack-probepal</stack:package>
+	<stack:package>stack-build</stack:package>
+	<stack:package>stack-examples</stack:package>
+	<stack:package>stack-switch</stack:package>
+	<stack:package>stack-report-system</stack:package>
+	<stack:package>stack-discovery</stack:package>
+	<stack:package>stack-ansible</stack:package>
+
+</stack:stack>

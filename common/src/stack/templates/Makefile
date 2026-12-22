@@ -17,6 +17,8 @@ endif
 build:
 	echo "Building templates"
 
+bootstrap: install-package
+
 install::
 	mkdir -p $(ROOT)/opt/stack/share/templates/
 	@for fil in *.j2; do	\

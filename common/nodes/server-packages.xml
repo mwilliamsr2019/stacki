@@ -8,12 +8,17 @@ https://github.com/Teradata/stacki/blob/master/LICENSE.txt
 
 <!-- Common packages to install between OS's -->
 
-<stack:package>libvirt</stack:package>
+<stack:package stack:cond="platform != 'docker' and os != 'ubuntu'">libvirt</stack:package>
+<stack:package stack:cond="platform != 'docker' and os == 'ubuntu'">
+	libvirt-daemon-system
+	libvirt-clients
+</stack:package>
 
 <!-- We need stack command line on the frontend, and that relies on stack pylib. -->
 <stack:package>
 	stack-command
 	stack-pylib
+	stack-config
 </stack:package>
 
 </stack:stack>

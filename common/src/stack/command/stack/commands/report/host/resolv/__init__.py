@@ -96,8 +96,28 @@ class Command(stack.commands.report.host.command):
 		if override is not None:
 			contents = override
 
+		if host and self.getHostAttr(host, 'os') == 'ubuntu':
+			lines = contents.splitlines()
+			nameservers = [
+				line.split(None, 1)[1]
+				for line in lines
+				if line.startswith('nameserver ')
+			]
+			search = [
+				line.split(None, 1)[1]
+				for line in lines
+				if line.startswith('search ')
+			]
+			resolved = ['[Resolve]']
+			if nameservers:
+				resolved.append(f'DNS={" ".join(nameservers)}')
+			if search:
+				resolved.append(f'Domains={" ".join(search)}')
+			contents = '\n'.join(resolved)
+			file = 'systemd/resolved.conf.d/stacki.conf'
+
 		text = []
-		text.append('<stack:file stack:name="/etc/resolv.conf">')
+		text.append(f'<stack:file stack:name="/etc/{file}">')
 		text.append(contents)
 		text.append('</stack:file>')
 		return '\n'.join(text)

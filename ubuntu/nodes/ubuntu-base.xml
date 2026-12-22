@@ -1,0 +1,36 @@
+<stack:stack>
+
+	<stack:description>
+	Ubuntu base packages and host configuration.
+	</stack:description>
+
+	<stack:package>stack-releasenotes</stack:package>
+
+	<stack:package>
+		vim
+		pciutils
+		ipmitool
+		openipmi
+		wget
+		bridge-utils
+		rsyslog
+		sudo
+		curl
+	</stack:package>
+
+	<stack:script stack:stage="install-post">
+		<stack:file stack:name="/etc/rsyslog.d/stacki.conf">
+$EscapeControlCharactersOnReceive off
+local0.*    /var/log/local0
+if $programname == 'SCL' then ~
+		</stack:file>
+
+		<stack:file stack:name="/etc/stack-release">
+stacki release &version; (&release;)
+		</stack:file>
+
+		<stack:report stack:name="host" stack:cond="manage.hostsfile or sync.hosts" />
+		systemctl enable last.target
+	</stack:script>
+
+</stack:stack>

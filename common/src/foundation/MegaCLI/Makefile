@@ -12,9 +12,8 @@ DEPENDS.FILES	= $(RPMFILE)
 include $(STACKBUILD)/etc/CCRules.mk
 
 build:
-	mkdir $(CURDIR)/tmp/
-	rpm -i --force --noscripts --badreloc \
-		--relocate /=$(CURDIR)/tmp/ $(RPMFILE)
+	mkdir -p $(CURDIR)/tmp/
+	rpm2cpio $(RPMFILE) | (cd $(CURDIR)/tmp && cpio -idmu)
 
 install::
 	mkdir -p $(ROOT)/$(PKGROOT)/sbin

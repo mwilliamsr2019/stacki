@@ -42,7 +42,7 @@
 PKGROOT		= /opt/stack
 ROLLROOT	= ../..
 DEPENDS.FILES	= frontend-install.py
-RPM.REQUIRES = foundation-python
+DEB.DEPENDS = foundation-python
 
 include $(STACKBUILD)/etc/CCRules.mk
 

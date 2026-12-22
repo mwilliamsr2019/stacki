@@ -144,7 +144,7 @@ if 'REMOTE_ADDR' not in os.environ:
 	if len(sys.argv) == 2:
 		client_os = sys.argv[1]
 	else:
-		client_os = 'redhat'
+		client_os = 'ubuntu'
 	client = Client(**{ 'addr' : '127.0.0.1',
 			    'port' : 0,
 			    'arch' : 'x86_64',

@@ -50,8 +50,7 @@ class Command(BoxArgProcessor,
 		# now for each host, build its customized repo file
 		# NOTE: in theory, we should be able to construct one repo file per box and reuse that for hosts...
 		for host in hosts:
-			# TODO: ubuntu
-			imp = 'rpm'
+			imp = 'ubuntu' if self.host_attrs[host]['os'] == 'ubuntu' else 'rpm'
 			self.runImplementation(imp, (host,))
 
 		self.endOutput(padChar='', trimOwner=True)

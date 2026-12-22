@@ -1,4 +1,4 @@
-#! /bin/bash
+#!/bin/bash
 #
 # @copyright@
 # Copyright (c) 2006 - 2019 Teradata
@@ -9,7 +9,9 @@
 LOCK=/var/lock/subsys/barnacle
 STACK=/opt/stack/bin/stack
 
-if [ -x $LOCK ]; then
+set -euo pipefail
+
+if [ -e "$LOCK" ]; then
 	exit 0
 fi
 
@@ -17,30 +19,52 @@ set -x
 
 cd /tmp
 
-$STACK report siteattr > site.attrs
-echo platform:docker  >> site.attrs
+PALLET_ROOT=/export/stack/pallets/stacki
+PALLET_ARCH_DIR=
+for candidate in "$PALLET_ROOT"/*/*/*/*; do
+	if [ -d "$candidate/DEBS" ]; then
+		PALLET_ARCH_DIR=$candidate
+		break
+	fi
+done
 
-$STACK list node xml server attrs=site.attrs > profile.xml
-cat profile.xml | $STACK list host profile chapter=main profile=bash > profile.sh 2>&1
+if [ -z "$PALLET_ARCH_DIR" ]; then
+	echo "No Debian packages found in the Stacki pallet" >&2
+	exit 1
+fi
+
+ARCH=$(basename "$PALLET_ARCH_DIR")
+OS=$(basename "$(dirname "$PALLET_ARCH_DIR")")
+RELEASE=$(basename "$(dirname "$(dirname "$PALLET_ARCH_DIR")")")
+VERSION=$(basename "$(dirname "$(dirname "$(dirname "$PALLET_ARCH_DIR")")")")
+NAME=$(basename "$PALLET_ROOT")
+
+cat > /tmp/rolls.xml <<EOF
+<rolls>
+	<roll url="/export/stack/pallets" name="$NAME" version="$VERSION" release="$RELEASE" os="$OS" arch="$ARCH"/>
+</rolls>
+EOF
+
+"$STACK" report siteattr > site.attrs
+echo platform:docker >> site.attrs
+
+"$STACK" list node xml server attrs=site.attrs > profile.xml
+"$STACK" list host profile chapter=main profile=bash < profile.xml > profile.sh
 
 bash profile.sh | tee barnacle.log
+/usr/sbin/apache2ctl configtest
+systemctl restart apache2
 
-$STACK add    pallet /export/stack/pallets/stacki
-$STACK enable pallet %
-$STACK enable pallet % box=frontend
+"$STACK" add pallet /export/stack/pallets/stacki run_hooks=no
+"$STACK" enable pallet %
+"$STACK" enable pallet % box=frontend run_hooks=no
 
-
-# Move CentOS repos and add EPEL (gitflow)
-
-cd /etc/yum.repos.d
-mv save/CentOS-*.repo .
-yum install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-7.noarch.rpm
-
-
-touch $LOCK
+mkdir -p "$(dirname "$LOCK")"
+touch "$LOCK"
 
 # in lieu of reboot -- start all the runlevel 3 daemons
 
+systemctl enable /etc/systemd/system/last.target
 systemctl isolate multi-user.target
 
 echo DONE | tee -a barnacle.log

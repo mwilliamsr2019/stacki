@@ -19,7 +19,11 @@ DEPENDS.FILES	= $(wildcard *.py) setDbPartitions.cgi
 include $(STACKBUILD)/etc/CCRules.mk
 
 
+ifeq ($(OS),ubuntu)
+build:
+else
 build::
+endif
 
 install::
 	mkdir -p $(ROOT)/export/stack/sbin/profile
@@ -27,4 +31,5 @@ install::
 	$(INSTALL) -m 0755 __init__.py $(ROOT)/export/stack/sbin/profile/
 	$(INSTALL) -m 0755 redhat.py  $(ROOT)/export/stack/sbin/profile/
 	$(INSTALL) -m 0755 sles.py  $(ROOT)/export/stack/sbin/profile/
+	$(INSTALL) -m 0755 ubuntu.py  $(ROOT)/export/stack/sbin/profile/
 	$(INSTALL) -m 0755 setDbPartitions.cgi $(ROOT)/export/stack/sbin/

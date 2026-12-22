@@ -13,13 +13,53 @@
 	</stack:copyright>
 
 
-	<stack:package>
+	<stack:package stack:cond="os != 'ubuntu'">
 		bind
 		bind-utils
 	</stack:package>
 
+	<stack:package stack:cond="os == 'ubuntu'">
+		bind9
+		bind9-utils
+	</stack:package>
 
-<stack:script stack:stage="install-post">
+
+<stack:script stack:stage="install-post" stack:cond="platform != 'docker' and os == 'ubuntu'">
+<!-- resolv.conf -->
+
+/opt/stack/bin/stack report host resolv &Kickstart_PrivateHostname; | /opt/stack/bin/stack report script > /tmp/do-resolv.sh
+
+chmod a+x /tmp/do-resolv.sh
+/tmp/do-resolv.sh
+
+mkdir -p /var/lib/bind
+chown root:bind /var/lib/bind
+chmod 770 /var/lib/bind
+
+if [ ! -f /etc/bind/rndc.key ]; then
+	if [ -f /vagrant/randomfile ]; then
+		/usr/sbin/rndc-confgen -a -c /etc/bind/rndc.key -r /vagrant/randomfile
+	else
+		/usr/sbin/rndc-confgen -a -c /etc/bind/rndc.key
+	fi
+fi
+
+chmod 640 /etc/bind/rndc.key
+chown root:bind /etc/bind/rndc.key
+
+<stack:file stack:name="/etc/rndc.conf" stack:perms="0640" stack:owner="root.bind">
+include "/etc/bind/rndc.key";
+options {
+	default-key "rndc-key";
+	default-server 127.0.0.1;
+};
+</stack:file>
+
+<!-- write the DNS files -->
+/opt/stack/bin/stack sync dns
+</stack:script>
+
+<stack:script stack:stage="install-post" stack:cond="os != 'ubuntu'">
 <!-- resolv.conf -->
 
 /opt/stack/bin/stack report host resolv &Kickstart_PrivateHostname; | /opt/stack/bin/stack report script > /tmp/do-resolv.sh

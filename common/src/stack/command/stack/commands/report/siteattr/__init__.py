@@ -35,7 +35,10 @@ class Command(stack.commands.report.command):
 		ip	  = addrs[netifaces.AF_INET][0]['addr']
 		mask	  = addrs[netifaces.AF_INET][0]['netmask']
 		broadcast = addrs[netifaces.AF_INET][0]['broadcast']
-		fqdn      = socket.gethostbyaddr(ip)[0]
+		try:
+			fqdn = socket.gethostbyaddr(ip)[0]
+		except socket.herror:
+			fqdn = socket.gethostname() or ip
 		net       = ipaddress.IPv4Network('%s/%s' % (ip, mask), strict=False)
 
 		(gateway, dev) = netifaces.gateways()['default'][netifaces.AF_INET]

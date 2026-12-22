@@ -4,7 +4,7 @@
 # https://github.com/Teradata/stacki/blob/master/LICENSE.txt
 # @copyright@
 
-dump-info bootstrap install-rpm rpm pkg clean nuke:
+dump-info bootstrap install-package deb pkg clean nuke:
 	for x in *; do					\
 		if [ -d $$x ]; then			\
 			(cd $$x; $(MAKE) $@); 		\

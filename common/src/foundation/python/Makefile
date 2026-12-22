@@ -10,16 +10,11 @@ DEPENDS.FILES	= Python-$(VERSION).tar.xz
 
 include $(STACKBUILD)/etc/CCRules.mk
 
-BOOTSTRAP        = readline-devel xz-devel
-BOOTSTRAP.redhat = openssl-devel bzip2-libs bzip2-devel libffi-devel sqlite-devel
-BOOTSTRAP.sles11 = libffi-devel
-BOOTSTRAP.sles12 = libffi48-devel
-BOOTSTRAP.sles15 = libffi-devel
-BOOTSTRAP.sles   = libopenssl-devel bzip2 libzip2 libbz2-devel sqlite3-devel $(BOOTSTRAP.$(RELEASE))
+BOOTSTRAP.ubuntu = libreadline-dev xz-utils libssl-dev libbz2-dev libffi-dev libsqlite3-dev
 
 bootstrap:
-	$(STACKBUILD)/bin/package-install $(BOOTSTRAP) $(BOOTSTRAP.$(OS))
-	$(MAKE) install-rpm
+	$(STACKBUILD)/bin/package-install $(BOOTSTRAP.ubuntu)
+	$(MAKE) install-package
 	$(PY.PATH) -mensurepip
 
 

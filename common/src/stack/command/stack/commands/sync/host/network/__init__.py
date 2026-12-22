@@ -45,6 +45,20 @@ class Command(stack.commands.sync.host.command):
 
 
 	def cleanup(self):
+		if self.os == 'ubuntu':
+			netplan_dir = '/etc/netplan'
+			if os.path.isdir(netplan_dir):
+				for filename in os.listdir(netplan_dir):
+					if (
+						filename.startswith(('98-stacki-', '98-stacki.', '99-stacki-', '99-stacki.'))
+						and filename.endswith('.yaml')
+					):
+						path = os.path.join(netplan_dir, filename)
+						if self.isStacki(path):
+							os.remove(path)
+
+			return
+
 		#
 		# open all the ifcfg-* files and remove the ones that were written by Stacki
 		#
@@ -81,6 +95,7 @@ class Command(stack.commands.sync.host.command):
 			hostname = h['name']
 
 			if host == me:
+				self.os = host_attrs[host].get('os')
 				self.cleanup()
 
 			# Attributes for /etc/hosts management
@@ -136,10 +151,13 @@ class Command(stack.commands.sync.host.command):
 			for h in run_hosts:
 				host = h['host']
 				hostname = h['name']
-				cmd = '/sbin/service network restart '
-				cmd += '> /dev/null 2>&1 ; '
-				cmd += '/sbin/service ipmi restart > '
-				cmd += '/dev/null 2>&1'
+				if host_attrs[host].get('os') == 'ubuntu':
+					cmd = 'netplan apply > /dev/null 2>&1'
+				else:
+					cmd = '/sbin/service network restart '
+					cmd += '> /dev/null 2>&1 ; '
+					cmd += '/sbin/service ipmi restart > '
+					cmd += '/dev/null 2>&1'
 				if host != me:
 					cmd = 'ssh %s "%s"' % (hostname, cmd)
 

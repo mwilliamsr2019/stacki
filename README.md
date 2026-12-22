@@ -1,9 +1,14 @@
 ![alt tag](logo.png)
 
 
-# Stacki 5.6.5
+# Stacki
 
-Go [here](https://github.com/Teradata/stacki/releases/tag/stacki-5.6.5) for more details and downloads.
+This fork adds experimental Ubuntu Server 22.04 and 24.04 support, including
+Debian package builds, a native frontend bootstrap, and backend PXE
+provisioning. See [Ubuntu setup and current limitations](ubuntu/README.md).
+
+The original Stacki 5.6.5 release and downloads are
+[here](https://github.com/Teradata/stacki/releases/tag/stacki-5.6.5).
 
 New release:
 * [Documentation for Stacki 5.x](https://github.com/Teradata/stacki/wiki)
@@ -23,7 +28,7 @@ Lots of things happen here. Smart things. Funny things. Questions whose answer i
 
 # What is Stacki?
 
-Stacki is a CentOS/RHEL/SLES bare metal install tool that can take your servers from bare hardware (or virtual hardware) to working Linux - ready to install applications. Stacki does this at scale, so deploying 1000+ servers is no more complex than deploying one. Advanced users can use Stacki to install applications (Hadoop, OpenStack, HPC etc.). Stacki has a long history, and is in use at some of the most demanding organizations in the world.
+Stacki is a bare metal install tool originally built for CentOS/RHEL/SLES that can take your servers from bare hardware (or virtual hardware) to working Linux - ready to install applications. This fork is being adapted for Ubuntu; its Ubuntu support remains experimental. Stacki has a long history, and is in use at some of the most demanding organizations in the world.
 
 The Stacki default installation process will bring bare metal infrastructure (or VMs) to a ping and a prompt. The frontend machine has password-less SSH access to the backend machines on first boot, and the repositories on the frontend act as repositories for all backend machines. All machines will be at the latest kernel and RPM revisions of the OS and installed applications.
 

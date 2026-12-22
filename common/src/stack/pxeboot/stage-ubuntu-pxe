@@ -1,0 +1,69 @@
+#!/bin/bash
+#
+# @copyright@
+# Copyright (c) 2006 - 2019 Teradata
+# All rights reserved. Stacki(r) v5.x stacki.com
+# https://github.com/Teradata/stacki/blob/master/LICENSE.txt
+# @copyright@
+
+set -euo pipefail
+
+usage() {
+	echo "Usage: $0 22.04|24.04 /path/to/ubuntu-live-server-amd64.iso" >&2
+	exit 2
+}
+
+[[ $# -eq 2 ]] || usage
+
+version=$1
+iso=$2
+
+case "$version" in
+	22.04|24.04) ;;
+	*) usage ;;
+esac
+
+if [[ $EUID -ne 0 ]]; then
+	echo "Run this command as root." >&2
+	exit 1
+fi
+
+if [[ ! -f $iso ]]; then
+	echo "ISO file does not exist: $iso" >&2
+	exit 1
+fi
+
+workdir=$(mktemp -d)
+mounted=0
+cleanup() {
+	if [[ $mounted -eq 1 ]]; then
+		umount "$workdir/iso"
+	fi
+	rm -rf "$workdir"
+}
+trap cleanup EXIT
+
+mkdir "$workdir/iso"
+mount -o loop,ro "$iso" "$workdir/iso"
+mounted=1
+
+for artifact in vmlinuz initrd; do
+	if [[ ! -f "$workdir/iso/casper/$artifact" ]]; then
+		echo "Not a supported Ubuntu Server ISO; missing casper/$artifact" >&2
+		exit 1
+	fi
+done
+
+tftp_dir="/tftpboot/pxelinux/ubuntu/$version"
+web_dir="/export/stack/ubuntu/$version"
+mkdir -p "$tftp_dir" "$web_dir"
+
+install -m 0644 "$workdir/iso/casper/vmlinuz" "$tftp_dir/vmlinuz.tmp"
+install -m 0644 "$workdir/iso/casper/initrd" "$tftp_dir/initrd.tmp"
+install -m 0644 "$iso" "$web_dir/ubuntu-$version-live-server-amd64.iso.tmp"
+mv -f "$tftp_dir/vmlinuz.tmp" "$tftp_dir/vmlinuz"
+mv -f "$tftp_dir/initrd.tmp" "$tftp_dir/initrd"
+mv -f "$web_dir/ubuntu-$version-live-server-amd64.iso.tmp" \
+	"$web_dir/ubuntu-$version-live-server-amd64.iso"
+
+echo "Staged Ubuntu $version PXE installer."

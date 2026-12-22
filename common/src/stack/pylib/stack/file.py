@@ -242,7 +242,65 @@ class RPMFile(RPMBaseFile):
 
 		return retval
 
-		
+
+class DEBFile(File):
+
+	def __init__(self, file, timestamp=None, size=None):
+		File.__init__(self, file, timestamp, size)
+		proc = subprocess.run(
+			['dpkg-deb', '-f', file],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.PIPE,
+			check=False)
+		if proc.returncode:
+			raise ValueError('not a valid Debian package: %s' % file)
+		fields = dict(
+			line.split(':', 1)
+			for line in proc.stdout.decode().splitlines()
+			if ':' in line
+		)
+		package = fields.get('Package', '').strip()
+		version = fields.get('Version', '').strip()
+		arch = fields.get('Architecture', '').strip()
+		if not package or not version or not arch:
+			raise ValueError('invalid Debian package metadata: %s' % file)
+		self.package = package
+		self.version = version
+		self.arch = arch
+
+	def getBaseName(self):
+		return self.package
+
+	def getUniqueName(self):
+		return '%s-%s' % (self.package, self.arch)
+
+	def getPackageName(self):
+		return self.package
+
+	def getPackageVersion(self):
+		return self.version
+
+	def getPackageRelease(self):
+		return ''
+
+	def getPackageVersionString(self):
+		return self.version
+
+	def getPackageReleaseString(self):
+		return ''
+
+	def getPackageArch(self):
+		return {'amd64': 'x86_64', 'all': 'noarch'}.get(self.arch, self.arch)
+
+	def installPackage(self, root, flags=''):
+		proc = subprocess.run(
+			['dpkg-deb', '-x', self.getFullName(), root],
+			stdout=subprocess.PIPE,
+			stderr=subprocess.PIPE,
+			check=False)
+		return proc.returncode
+
+
 class RollFile(File):
 	def __init__(self, file, timestamp=None, size=None):
 		try:
@@ -437,17 +495,17 @@ class RollInfoFile(File,
 		return self.attrs['info']['release']
 		
 	def setRollOS(self, os):
-		if os == 'linux':	# linux really means redhat
-			os = 'redhat'
+		if os == 'linux':
+			os = 'ubuntu'
 		self.attrs['info']['os'] = os
 		
 	def getRollOS(self):
 		try:
 			os = self.attrs['info']['os']
 		except KeyError:
-			os = 'linux'
-		if os == 'linux':	# linux really means redhat
-			os = 'redhat'
+			os = 'ubuntu'
+		if os == 'linux':
+			os = 'ubuntu'
 		return os
 
 	def setRollArch(self, arch):
@@ -466,7 +524,10 @@ class RollInfoFile(File,
 		return self.attrs['iso']['mkisofs']
 		
 	def getRollRolls(self):
-		return self.attrs['rpm']['rolls']
+		return self._package_attrs()['rolls']
+
+	def _package_attrs(self):
+		return self.attrs.get('deb', self.attrs.get('rpm', {}))
 
 	def setBootable(self, bootable=True):
 		x = 0
@@ -481,18 +542,20 @@ class RollInfoFile(File,
 		return int(self.attrs['iso']['addcomps'])
 		
 	def hasRolls(self):
-		if self.attrs['rpm']['rolls'] != '0':
+		if self._package_attrs().get('rolls', '0') != '0':
 			return 1
 		else:
 			return 0
 		
 	def hasRPMS(self):
-		return int(self.attrs['rpm']['bin'])
-		
-	def hasSRPMS(self):
-		return int(self.attrs['rpm']['src'])
-		
+		return int(self._package_attrs().get('bin', '0'))
 
+	def hasDEBS(self):
+		return int(self._package_attrs().get('bin', '0'))
+
+	def hasSRPMS(self):
+		return int(self._package_attrs().get('src', '0'))
+		
 class Tree:
 
 	def __init__(self, root):
@@ -541,9 +604,11 @@ class Tree:
 			if os.path.isdir(filepath) and not os.path.islink(filepath):
 				self.build(os.path.join(dir, f))
 			else:
-				if re.match('.*\.rpm$', f) is not None:
+				if re.match(r'.*\.rpm$', f) is not None:
 					v.append(RPMFile(filepath))
-				elif re.match('roll-.*\.iso$', f) is not None:
+				elif re.match(r'.*\.deb$', f) is not None:
+					v.append(DEBFile(filepath))
+				elif re.match(r'roll-.*\.iso$', f) is not None:
 					v.append(RollFile(filepath))
 				else:
 					v.append(File(filepath))

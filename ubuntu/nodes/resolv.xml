@@ -1,0 +1,25 @@
+<stack:stack>
+
+	<stack:description>
+	Configure systemd-resolved and the local host file.
+	</stack:description>
+
+	<stack:script stack:stage="install-post">
+		<stack:report stack:name="host.resolv">&hostname;</stack:report>
+
+		<stack:file stack:name="/etc/hosts">
+127.0.0.1	localhost.localdomain localhost
+		</stack:file>
+
+		<stack:file stack:name="/etc/hosts" stack:cond="hostaddr and domainname" stack:mode="append">
+&hostaddr;	&hostname;.&domainname; &hostname;
+		</stack:file>
+
+		<stack:file stack:name="/etc/hosts" stack:cond="hostaddr and not domainname" stack:mode="append">
+&hostaddr;	&hostname;
+		</stack:file>
+
+		systemctl restart systemd-resolved
+	</stack:script>
+
+</stack:stack>

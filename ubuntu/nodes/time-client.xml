@@ -1,0 +1,13 @@
+<stack:stack>
+
+	<stack:description>
+	Configure Ubuntu backend time synchronization with chrony.
+	</stack:description>
+
+	<stack:package>chrony</stack:package>
+
+	<stack:script stack:stage="install-post">
+		<stack:report stack:name="host.time">&hostname;</stack:report>
+	</stack:script>
+
+</stack:stack>

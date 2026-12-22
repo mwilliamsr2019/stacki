@@ -341,12 +341,14 @@ def get_mysql_connection(user=None, password=None):
 
 	try:
 		if user is None:
-			# Root connects as 'apache', everyone else as the user
-			# running the python command.
+			# Ubuntu's Apache process runs as www-data but uses the
+			# Stacki apache database account.
 			if os.geteuid() == 0:
 				user = 'apache'
 			else:
 				user = pwd.getpwuid(os.geteuid())[0]
+				if user == 'www-data':
+					user = 'apache'
 
 		if password is None:
 			# Try to read the apache user's password
@@ -899,6 +901,16 @@ class Command:
 			self.os = 'redhat'
 		elif os.path.exists('/etc/SuSE-release') or os.path.exists('/etc/SUSE-brand'):
 			self.os = 'sles'
+		elif os.path.exists('/etc/os-release'):
+			with open('/etc/os-release') as os_release:
+				os_id = next(
+					(line.split('=', 1)[1].strip().strip('"\'')
+						for line in os_release if line.startswith('ID=')),
+					''
+				)
+			self.os = 'ubuntu' if os_id == 'ubuntu' else os.uname()[0].lower()
+			if self.os == 'linux':
+				self.os = 'UNKNOWN_LINUX_DISTRO'
 		else:
 			self.os = os.uname()[0].lower()
 			if self.os == 'linux':

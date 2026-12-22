@@ -20,6 +20,11 @@ WSGIScriptAlias /ludicrous /var/www/wsgi/stacki-ludicrous.wsgi  process-group=st
 </stack:file>
 </stack:script>
 
+<!-- UBUNTU -->
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+ln -s --force /opt/stack/etc/apache-ludicrous.conf /etc/apache2/conf-enabled/ludicrous.conf
+</stack:script>
+
 <!-- REDHAT -->
 <stack:script stack:stage="install-post" stack:cond="os == 'redhat'">
 ln -s --force /opt/stack/etc/apache-ludicrous.conf /etc/httpd/conf.d/ludicrous.conf

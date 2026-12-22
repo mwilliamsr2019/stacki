@@ -10,7 +10,7 @@
 
 <stack:script stack:stage="install-post">
 systemctl enable redis
-systemctl enable smq-processor
+systemctl enable /etc/systemd/system/smq-processor.service
 </stack:script>
 
 </stack:stack>

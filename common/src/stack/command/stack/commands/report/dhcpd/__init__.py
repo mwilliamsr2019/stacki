@@ -30,7 +30,7 @@ option PXE.mtftp-delay code 5 = unsigned integer 8;
 option client-arch code 93 = unsigned integer 16;
 """
 
-filename = """	if option client-arch = 00:07 {
+filename = """	if option client-arch = 00:07 or option client-arch = 00:09 {
 		filename "uefi/shim.efi";
 	} else {
 		filename "pxelinux.0";
@@ -205,6 +205,22 @@ class Command(HostArgProcessor, stack.commands.report.command):
 
 					self.addOutput('', '\thardware ethernet\t%s;' % mac)
 					self.addOutput('', '\tfixed-address\t\t%s;' % ip)
+					if self.getHostAttr(name, 'os') == 'ubuntu':
+						dns = self.getHostAttr(name, 'Kickstart_PrivateDNSServers')
+						if dns:
+							try:
+								servers_for_host = [
+									str(ipaddress.IPv4Address(server.strip()))
+									for server in dns.split(',')
+								]
+							except ipaddress.AddressValueError as error:
+								raise ValueError(
+									f'Invalid Kickstart_PrivateDNSServers for {name}: {dns}'
+								) from error
+							self.addOutput(
+								'', '\toption domain-name-servers\t%s;'
+								% ', '.join(servers_for_host)
+							)
 
 					if kickstartable:
 
@@ -238,7 +254,11 @@ class Command(HostArgProcessor, stack.commands.report.command):
 		return ip
 
 	def writeDhcpSysconfig(self):
-		self.addOutput('', '<stack:file stack:name="/etc/sysconfig/dhcpd">')
+		if self.os == 'ubuntu':
+			filename = '/etc/default/isc-dhcp-server'
+		else:
+			filename = '/etc/sysconfig/dhcpd'
+		self.addOutput('', '<stack:file stack:name="%s">' % filename)
 		self.addOutput('', stack.text.DoNotEdit())
 
 		devices = set()
@@ -260,6 +280,8 @@ class Command(HostArgProcessor, stack.commands.report.command):
 
 		if self.os == 'redhat':
 			self.addOutput('', f'DHCPDARGS="{devices}"')
+		if self.os == 'ubuntu':
+			self.addOutput('', f'INTERFACESv4="{devices}"')
 		if self.os == 'sles':
 			self.addOutput('', f'DHCPD_INTERFACE="{devices}"')
 

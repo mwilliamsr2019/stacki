@@ -12,15 +12,10 @@ ROLLROOT = .
 
 -include $(ROLLSBUILD)/etc/CCRolls.mk
 
-ifeq ($(OS),redhat)
-BOOTABLE=1
-endif
-
 .PHONY: 3rdparty
 3rdparty: # we need to do the for all OSes
 	cd common && $(ROLLSBUILD)/bin/get3rdparty.py
-	cd redhat && $(ROLLSBUILD)/bin/get3rdparty.py
-	cd sles   && $(ROLLSBUILD)/bin/get3rdparty.py
+	cd ubuntu && $(ROLLSBUILD)/bin/get3rdparty.py
 
 bootstrap-make:
 	$(MAKE) -C $(OS) -f bootstrap.mk RELEASE=$(RELEASE) bootstrap
@@ -48,19 +43,19 @@ preroll::
 	make -C common/src pkg
 	make -C $(OS)/src pkg
 	make -C tools/fab pkg
+	apt-get install -y ./build-$(ROLL)-$(STACK)/DEBS/$(shell dpkg-architecture -qDEB_HOST_ARCH)/*.deb
 	mkdir -p build-$(ROLL)-$(STACK)/graph
 	mkdir -p build-$(ROLL)-$(STACK)/nodes
 	mkdir -p build-$(ROLL)-$(STACK)/pallet_hooks/common
 	mkdir -p build-$(ROLL)-$(STACK)/pallet_hooks/$(OS)
-	cp common/graph/* $(OS)/graph/* build-$(ROLL)-$(STACK)/graph/
-	cp common/nodes/* $(OS)/nodes/* build-$(ROLL)-$(STACK)/nodes/
-# mkisofs fails because the directory structure is too deep in the build env
-# for the version on sles11. We just simply skip this step for sles11 as the
-# sles12 pallet holds all the hooks and initrds for sles11 anyways.
-ifneq ($(RELEASE),sles11)
+	for file in common/graph/*.xml $(OS)/graph/*.xml; do \
+		if test -f "$$file"; then cp "$$file" build-$(ROLL)-$(STACK)/graph/; fi; \
+	done
+	for file in common/nodes/*.xml $(OS)/nodes/*.xml; do \
+		if test -f "$$file"; then cp "$$file" build-$(ROLL)-$(STACK)/nodes/; fi; \
+	done
 	-cp -r common/pallet_hooks/ build-$(ROLL)-$(STACK)/pallet_hooks/common/
 	-cp -r $(OS)/pallet_hooks/  build-$(ROLL)-$(STACK)/pallet_hooks/$(OS)/
-endif
 
 clean::
 	rm -rf build-$(ROLL)-$(STACK)/graph/

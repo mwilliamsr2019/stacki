@@ -13,6 +13,7 @@
 
 import subprocess
 import stack.commands
+from stack.exception import CommandError
 
 
 class command(stack.commands.Command):
@@ -21,6 +22,21 @@ class command(stack.commands.Command):
 		For report commands that output XML, this method runs the command
 		and processes the XML to create system files.
 		"""
+
+		if self.os == 'ubuntu':
+			xml = ''.join('%s\n' % row['col-1'] for row in self.call(cmd, args))
+			result = subprocess.run(
+				['/opt/stack/bin/stack', 'report', 'script'],
+				input=xml, capture_output=True, text=True
+			)
+			if result.returncode or not result.stdout.strip():
+				raise CommandError(self, 'Failed to generate report script: %s' % result.stderr.strip())
+			result = subprocess.run(
+				['/bin/bash'], input=result.stdout, capture_output=True, text=True
+			)
+			if result.returncode:
+				raise CommandError(self, 'Failed to apply report script: %s' % result.stderr.strip())
+			return
 
 		p = subprocess.Popen(['/opt/stack/bin/stack', 'report', 'script'],
 				     stdin=subprocess.PIPE,

@@ -5,26 +5,11 @@
 # currently the parsing is intended to match what the installer pallet would be named
 
 if [ -f /etc/os-release ]; then
-	source /etc/os-release
-elif [ -f /etc/SuSE-release ]; then
-	# we still build on sles11, but it's old enough that it lacks the os-release file
-	NAME=SLES
+	. /etc/os-release
+	if [ "$ID" = "ubuntu" ]; then
+		echo Ubuntu
+		exit 0
+	fi
 fi
 
-if [ "$NAME" == "" ]; then
-	echo unknown_distro
-elif [ "$NAME" == "CentOS Linux" ]; then
-	echo CentOS
-elif [ "$NAME" == "SLES" ]; then
-	echo SLES
-elif [ "$NAME" == "Red Hat Enterprise Linux Server" ]; then
-	echo RHEL
-elif [ "$NAME" == "Red Hat Enterprise Linux" ]; then
-	echo RHEL
-elif [ "$NAME" == "openSUSE Leap" ]; then
-	echo openSUSE
-elif [ "$NAME" == "Ubuntu" ]; then
-	echo Ubuntu
-else
-	echo $NAME
-fi
+echo unknown_distro

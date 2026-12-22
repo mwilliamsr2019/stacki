@@ -27,6 +27,11 @@ WSGIScriptAlias /stack /var/www/wsgi/stacki-ws.wsgi process-group=stacki-ws
 </stack:file>
 </stack:script>
 
+<!-- UBUNTU -->
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+ln -s --force /opt/stack/etc/apache-ws.conf /etc/apache2/conf-enabled/ws.conf
+</stack:script>
+
 <!-- REDHAT -->
 <stack:script stack:stage="install-post" stack:cond="os == 'redhat'">
 ln -s --force /opt/stack/etc/apache-ws.conf /etc/httpd/conf.d/ws.conf

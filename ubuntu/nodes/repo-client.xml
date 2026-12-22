@@ -1,0 +1,12 @@
+<stack:stack>
+
+	<stack:description>
+	Configure Ubuntu package sources for the host's Stacki box.
+	</stack:description>
+
+	<stack:script stack:stage="install-post">
+		<stack:report stack:name="host.repo">&hostname;</stack:report>
+		apt-get update
+	</stack:script>
+
+</stack:stack>

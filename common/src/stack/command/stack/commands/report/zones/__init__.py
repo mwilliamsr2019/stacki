@@ -67,6 +67,8 @@ class Command(HostArgProcessor, stack.commands.report.command):
 			self.named = '/var/lib/named'
 		elif self.os == 'redhat':
 			self.named = '/var/named'
+		elif self.os == 'ubuntu':
+			self.named = '/var/lib/bind'
 
 		networks = self.call('list.network', [ 'dns=true' ])
 		hosts = self.call("list.host.interface", ["expanded=true"])

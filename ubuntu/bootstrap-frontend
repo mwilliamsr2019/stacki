@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+usage() {
+	echo "Usage: sudo bash $0 /path/to/stacki.tar private-interface" >&2
+	exit 2
+}
+
+fail() {
+	echo "Error: $*" >&2
+	exit 1
+}
+
+[[ $# -eq 2 ]] || usage
+
+pallet_archive=$1
+private_interface=$2
+
+[[ $EUID -eq 0 ]] || fail "Run this script as root."
+[[ -f $pallet_archive ]] || fail "Pallet archive not found: $pallet_archive"
+[[ -f /etc/os-release ]] || fail "Cannot identify the operating system."
+
+. /etc/os-release
+[[ ${ID:-} == ubuntu ]] || fail "This script requires Ubuntu."
+[[ ${VERSION_ID:-} == 22.04 || ${VERSION_ID:-} == 24.04 ]] ||
+	fail "Only Ubuntu 22.04 and 24.04 are supported."
+[[ ! -e /.dockerenv && ! -e /run/.containerenv ]] ||
+	fail "Run this on a native Ubuntu VM, not inside a container."
+
+for command in apt-get dpkg-query ip tar; do
+	command -v "$command" >/dev/null 2>&1 ||
+		fail "Required command is missing: $command"
+done
+
+ip link show dev "$private_interface" >/dev/null 2>&1 ||
+	fail "Network interface does not exist: $private_interface"
+ip -o -4 addr show dev "$private_interface" scope global | grep -q . ||
+	fail "Interface $private_interface has no global IPv4 address."
+ip -4 route show default dev "$private_interface" | grep -q . ||
+	fail "Interface $private_interface must have the default IPv4 route."
+
+pallet_parent=/export/stack/pallets
+pallet_root=$pallet_parent/stacki
+
+mkdir -p "$pallet_parent"
+tar -xf "$pallet_archive" -C "$pallet_parent"
+[[ -d $pallet_root ]] ||
+	fail "Archive must contain a top-level stacki/ pallet directory."
+
+shopt -s nullglob
+debs_dirs=("$pallet_root"/*/*/*/*/DEBS)
+[[ ${#debs_dirs[@]} -eq 1 ]] ||
+	fail "Expected one Stacki DEBS directory; found ${#debs_dirs[@]}."
+debs_dir=${debs_dirs[0]}
+deb_files=("$debs_dir"/*.deb)
+[[ ${#deb_files[@]} -gt 0 ]] ||
+	fail "No Debian packages found in $debs_dir."
+
+package_dir=${debs_dir#"$pallet_parent"/}
+printf 'deb [trusted=yes] file:%s/%s ./\n' \
+	"$pallet_parent" "$package_dir" \
+	> /etc/apt/sources.list.d/stacki-bootstrap.list
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y foundation-python stack-command stack-pylib
+
+printf '%s\n' /opt/stack/lib > /etc/ld.so.conf.d/stacki.conf
+ldconfig
+
+arch=$(basename "$(dirname "$debs_dir")")
+os=$(basename "$(dirname "$(dirname "$debs_dir")")")
+release=$(basename "$(dirname "$(dirname "$(dirname "$debs_dir")")")")
+version=$(basename "$(dirname "$(dirname "$(dirname "$(dirname "$debs_dir")")")")")
+workdir=$(mktemp -d /var/tmp/stacki-ubuntu-frontend.XXXXXX)
+
+# Stacki's node graph loader reads this metadata before the pallet is registered.
+cat > /tmp/rolls.xml <<EOF
+<rolls>
+	<roll url="$pallet_parent" name="stacki" version="$version" release="$release" os="$os" arch="$arch"/>
+</rolls>
+EOF
+
+cd "$workdir"
+stack=/opt/stack/bin/stack
+"$stack" report siteattr "interface=$private_interface" > site.attrs
+"$stack" list node xml server attrs=site.attrs > profile.xml
+"$stack" list host profile chapter=main profile=bash \
+	< profile.xml > profile.sh
+
+[[ -s profile.sh ]] || fail "Stacki generated an empty frontend profile."
+bash profile.sh -spackages
+bash profile.sh | tee bootstrap.log
+
+/usr/sbin/apache2ctl configtest
+systemctl restart apache2
+
+"$stack" add pallet "$pallet_root" run_hooks=no
+"$stack" enable pallet %
+"$stack" enable pallet % box=frontend run_hooks=no
+"$stack" sync config
+
+systemctl daemon-reload
+systemctl enable /etc/systemd/system/last.target
+systemctl isolate multi-user.target
+
+[[ -x /opt/stack/bin/stack-stage-ubuntu-pxe ]] ||
+	fail "PXE staging helper was not installed by the frontend profile."
+
+echo "Native Ubuntu frontend bootstrap completed."
+echo "Bootstrap logs and generated files: $workdir"

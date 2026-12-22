@@ -178,9 +178,10 @@ def write_makefiles(package, package_prefix):
 			makefile.write(f"ROLLROOT = {os.environ['ROLLROOT']}/../..\n")
 			dep_list = []
 			for dependency in package.dependencies:
-				dep_list.append(f"{package_prefix}-{dependency.name} = {dependency.version}")
+				dep_list.append(
+					f"{package_prefix}-{dependency.name} (= {dependency.version}-{args.release})")
 			if dep_list:
-				makefile.write(f"RPM.REQUIRES = {', '.join(dep_list)}\n")
+				makefile.write(f"DEB.DEPENDS = {', '.join(dep_list)}\n")
 			makefile.write("\n")
 			makefile.write("include $(STACKBUILD)/etc/CCRules.mk\n")
 			makefile.write("\n")
@@ -190,7 +191,7 @@ def write_makefiles(package, package_prefix):
 			makefile.write(f"\t$(PY.PATH) -mpip install --no-warn-script-location -I --no-deps --root=$(ROOT) {package.name}==$(VERSION)\n")
 			if package.bootstrap:
 				makefile.write("\n")
-				makefile.write("bootstrap: install-rpm\n")
+				makefile.write("bootstrap: install-package\n")
 
 		with srcdir.joinpath("version.mk").open("w") as ver:
 			ver.write('NAME=%s-%s\n' % (package_prefix, package.name))
@@ -276,7 +277,8 @@ if __name__ == "__main__":
 		# lockfile.
 		#
 		# We only have to pass release here because of SLES 11 not supporting libvirt-python.
-		subprocess.run(["/opt/stack/bin/poetry", "install", "--no-interaction", "--extras", args.release], check = True)
+		extra = "ubuntu" if args.release.startswith("ubuntu") else args.release
+		subprocess.run(["/opt/stack/bin/poetry", "install", "--no-interaction", "--extras", extra], check = True)
 
 		# Read in the pyproject.toml and poetry.lock files.
 		project_toml = tomlkit.parse(Path("pyproject.toml").read_text())

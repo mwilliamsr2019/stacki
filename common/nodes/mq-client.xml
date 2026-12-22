@@ -13,7 +13,7 @@ Except for SLES11
 
 <stack:script stack:stage="install-post" 
 	      stack:cond="not (os == 'sles' and os.version == '11.x')">
-systemctl enable smq-shipper
+systemctl enable /etc/systemd/system/smq-shipper.service
 </stack:script>
 
 <stack:script stack:stage="install-post" 

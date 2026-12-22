@@ -12,11 +12,12 @@
         https://github.com/Teradata/stacki/blob/master/LICENSE-ROCKS.txt
         </stack:rocks>
 
-	<stack:package>mariadb</stack:package>
+	<stack:package stack:cond="os != 'ubuntu'">mariadb</stack:package>
+	<stack:package stack:cond="os == 'ubuntu'">mariadb-server</stack:package>
 	<stack:package stack:cond="os == 'redhat'">mariadb-server</stack:package>
 
 
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="os != 'ubuntu'">
 
 
 <!--
@@ -212,5 +213,76 @@ CREATE USER "root"@"&hostname;" IDENTIFIED BY "$root_pw";
 mysql --defaults-file=/etc/root.my.cnf -sf &lt; /root/users.sql
 rm -f /root/users.sql
 
+</stack:script>
+
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+/bin/hostname &hostname;
+
+apache_pw=`/opt/stack/sbin/gen_random_pw`
+
+mkdir -p /var/run/mysql
+chown mysql:apache /var/run/mysql
+chmod 0750 /var/run/mysql
+
+<stack:file stack:name="/etc/systemd/system/mariadb.service.d/stacki-socket.conf">
+[Service]
+ExecStartPre=+/usr/bin/install -d -o mysql -g apache -m 0750 /run/mysql
+</stack:file>
+
+<stack:file stack:name="/etc/mysql/mariadb.conf.d/99-stacki.cnf">
+[mysqld]
+socket = /var/run/mysql/mysql.sock
+max_allowed_packet = 1024M
+
+[client]
+socket = /var/run/mysql/mysql.sock
+</stack:file>
+
+<stack:file stack:name="/etc/root.my.cnf" stack:perms="0400"
+	    stack:owner="root:root">
+[client]
+user = root
+socket = /var/run/mysql/mysql.sock
+password =
+</stack:file>
+
+ln -s --force /etc/root.my.cnf /root/.my.cnf
+
+<stack:file stack:name="/etc/apache.my.cnf" stack:perms="0640"
+	    stack:owner="root:apache" stack:vars="expanded">
+[client]
+user = apache
+socket = /var/run/mysql/mysql.sock
+password = $apache_pw
+</stack:file>
+
+systemctl daemon-reload
+systemctl enable mariadb
+systemctl restart mariadb
+
+wait_for_mysql_up()
+{
+	for attempt in $(seq 1 60); do
+		if mysqladmin --defaults-extra-file=/etc/root.my.cnf -s ping >/dev/null 2>&amp;1; then
+			return 0
+		fi
+		sleep 1
+	done
+	echo "MariaDB did not become ready" >&amp;2
+	return 1
+}
+
+wait_for_mysql_up
+
+<stack:file stack:name="/root/users.sql" stack:perms="0400"
+	    stack:owner="root:root" stack:vars="expanded">
+CREATE USER IF NOT EXISTS ""@"localhost";
+CREATE USER IF NOT EXISTS "apache"@"localhost" IDENTIFIED BY "$apache_pw";
+CREATE USER IF NOT EXISTS "apache"@"127.0.0.1" IDENTIFIED BY "$apache_pw";
+CREATE USER IF NOT EXISTS "apache"@"&hostname;" IDENTIFIED BY "$apache_pw";
+</stack:file>
+
+mysql --defaults-extra-file=/etc/root.my.cnf &lt; /root/users.sql
+rm -f /root/users.sql
 </stack:script>
 </stack:stack>

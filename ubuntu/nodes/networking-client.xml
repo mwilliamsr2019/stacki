@@ -1,0 +1,20 @@
+<stack:stack>
+
+	<stack:description>
+	Configure Ubuntu backend interfaces with Netplan.
+	</stack:description>
+
+	<stack:script stack:stage="install-post">
+		<stack:report stack:name="host.interface">&hostname;</stack:report>
+
+		<stack:file stack:name="/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg">
+# AUTHENTIC STACKI
+network: {config: disabled}
+		</stack:file>
+
+		rm -f /etc/netplan/00-installer-config.yaml
+		rm -f /etc/netplan/50-cloud-init.yaml
+		netplan generate
+	</stack:script>
+
+</stack:stack>

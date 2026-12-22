@@ -14,7 +14,7 @@ PKGROOT		= /opt/stack
 ROLLROOT	= ../../../..
 DEPENDS.FILES	= gen_random_pw.py yumresolver.py backup-cluster-db.sh
 
-include $(ROCKSBUILD)/etc/CCRules.mk
+include $(STACKBUILD)/etc/CCRules.mk
 
 ROOTONLY	= gen_random_pw yumresolver
 SCRIPTS		= $(ROOTONLY)

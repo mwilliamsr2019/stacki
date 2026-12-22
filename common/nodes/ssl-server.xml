@@ -5,17 +5,36 @@
 mkdir -p /etc/pki/tls/private
 mkdir -p /etc/pki/tls/certs
 
+if [ "&os;" = "ubuntu" ]; then
+	mkdir -p /etc/security/ca
+	if [ ! -f /etc/security/ca/ca.crt ]; then
+		/usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+			-keyout /etc/security/ca/ca.key \
+			-out /etc/security/ca/ca.crt \
+			-subj "/CN=Stacki local CA"
+		chmod 0600 /etc/security/ca/ca.key
+	fi
+fi
+
 <!-- Make localhost.key -->
 /usr/bin/openssl genpkey -algorithm RSA \
 	-out /etc/pki/tls/private/localhost.key \
 	-pkeyopt rsa_keygen_bits:4096
 
 <!-- Make Certificate -->
-/usr/bin/openssl req -utf8 -new \
-	-key /etc/pki/tls/private/localhost.key \
-	-x509 -days 2000 -set_serial $(date +%s) \
-	-out /etc/pki/tls/certs/localhost.crt \
-	-config /etc/security/ca/ca.cfg -batch
+if [ "&os;" = "ubuntu" ]; then
+	/usr/bin/openssl req -utf8 -new \
+		-key /etc/pki/tls/private/localhost.key \
+		-x509 -days 2000 -set_serial $(date +%s) \
+		-out /etc/pki/tls/certs/localhost.crt \
+		-subj "/CN=&Info_FQDN;"
+else
+	/usr/bin/openssl req -utf8 -new \
+		-key /etc/pki/tls/private/localhost.key \
+		-x509 -days 2000 -set_serial $(date +%s) \
+		-out /etc/pki/tls/certs/localhost.crt \
+		-config /etc/security/ca/ca.cfg -batch
+fi
 
 <stack:file stack:name="/opt/stack/etc/apache-https.conf">
 <![CDATA[
@@ -24,7 +43,7 @@ mkdir -p /etc/pki/tls/certs
 	AllowOverride None
 	SSLRequireSSL
 	SSLVerifyClient None
-	Allow from all
+	Require all granted
 </Directory>
 
 SSLCACertificateFile /etc/security/ca/ca.crt
@@ -34,6 +53,12 @@ SSLCACertificateFile /etc/security/ca/ca.crt
 mkdir -p /export/stack/pallets
 chmod ao+rx /export/stack
 chmod ao+rx /export/stack/pallets
+</stack:script>
+
+<!-- UBUNTU -->
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+ln -s --force /opt/stack/etc/apache-https.conf /etc/apache2/conf-enabled/https.conf
+/usr/sbin/a2enmod ssl
 </stack:script>
 
 <!-- REDHAT -->

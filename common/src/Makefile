@@ -18,7 +18,23 @@ order-$(ROLL).mk: Makefile ../../version.mk $(shell find . -name version.mk)
 clean.order:
 	-rm -f order-$(ROLL).mk
 
-bootstrap rpm pkg clean nuke:
+bootstrap:
+	$(MAKE) -C foundation/python $@
+	$(MAKE) -C foundation/python-packages $@
+	$(MAKE) -C stack/templates $@
+	$(MAKE) -C stack/mq $@
+	$(MAKE) -C stack/probepal $@
+	@for dir in $(SRCDIRS); do					\
+		if [ "$$dir" != "foundation/python" -a			\
+		     "$$dir" != "foundation/python-packages" -a		\
+		     "$$dir" != "stack/templates" -a			\
+		     "$$dir" != "stack/mq" -a				\
+		     "$$dir" != "stack/probepal" ]; then			\
+			(cd $$dir; $(MAKE) $@);				\
+		fi;							\
+	done
+
+rpm pkg clean nuke:
 	@for dir in $(SRCDIRS); do			\
 		(cd $$dir; $(MAKE) $@);			\
 	done

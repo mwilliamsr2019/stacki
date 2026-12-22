@@ -25,8 +25,8 @@ Except for SLES11
 
 <stack:script stack:stage="install-post" 
 	      stack:cond="not (os == 'sles' and os.version == '11.x')">
-systemctl enable smq-publisher
-systemctl enable smq-producer
+systemctl enable /etc/systemd/system/smq-publisher.service
+systemctl enable /etc/systemd/system/smq-producer.service
 </stack:script>
 
 <stack:script stack:stage="install-post" 

@@ -47,9 +47,9 @@
 /opt/stack/bin/stack load /tmp/dump-host.json | sh
 
 
-<stack:file stack:name="/tmp/my.cnf" stack:expr="grep -v '^old_passwords' /etc/my.cnf"/>
-<stack:file stack:name="/etc/my.cnf" stack:perms="644" stack:expr="cat /tmp/my.cnf"/>
-rm /tmp/my.cnf
+<stack:file stack:name="/tmp/my.cnf" stack:cond="os != 'ubuntu'" stack:expr="grep -v '^old_passwords' /etc/my.cnf"/>
+<stack:file stack:name="/etc/my.cnf" stack:cond="os != 'ubuntu'" stack:perms="644" stack:expr="cat /tmp/my.cnf"/>
+rm -f /tmp/my.cnf
 
 </stack:script>
 

@@ -172,20 +172,18 @@ class Command(stack.commands.list.command, BoxArgProcessor):
 			# pallet info from '/tmp/rolls.xml' or
 			# '/tmp/pallets.xml'
 			#
+			pass
 
+		if not items:
 			g = stack.roll.Generator()
-
 			if os.path.exists('/tmp/rolls.xml'):
 				g.parse('/tmp/rolls.xml')
 			elif os.path.exists('/tmp/pallets.xml'):
 				g.parse('/tmp/pallets.xml')
-
 			for pallet in g.rolls:
-				(pname, pver, prel, parch, purl, pdiskid) \
-					= pallet
-				items.append(os.path.join('/export',
-					'stack', 'pallets', pname, pver, prel,
-					self.os, parch))
+				pname, pver, prel, parch, purl, pdiskid = pallet
+				items.append(os.path.join('/export', 'stack',
+					'pallets', pname, pver, prel, self.os, parch))
 
 		#
 		# get the carts associated with the box

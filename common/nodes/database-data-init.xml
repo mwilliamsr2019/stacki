@@ -218,6 +218,9 @@ with open('/tmp/site.json', 'w') as file:
 </stack:file>
 
 /opt/stack/bin/stack load /tmp/site.json | sh
+
+getent group wheel >/dev/null || groupadd --system wheel
+
 /opt/stack/bin/stack load /tmp/dump-core.json | sh
 
 </stack:script>

@@ -21,32 +21,12 @@ elif [ -x /usr/bin/uname ]; then
     OS=`/usr/bin/uname`
 fi
 
-case $OS in
-    Linux)
-	if [ -f /etc/redhat-release ]; then
-		echo redhat
-	elif [ -f /etc/SuSE-release ]; then
-		echo sles
-	elif [ -f /etc/SUSE-brand ]; then
-		echo sles
-	elif [ -f /etc/os-release ]; then
-		. /etc/os-release
-		case "$ID" in
-			ubuntu)
-				echo ubuntu
-				;;
-			debian)
-				echo ubuntu
-				;;
-			*)
-				echo linux
-				;;
-		esac
-	else
-		echo linux
+if [ "$OS" = "Linux" ] && [ -f /etc/os-release ]; then
+	. /etc/os-release
+	if [ "$ID" = "ubuntu" ]; then
+		echo ubuntu
+		exit 0
 	fi
-        ;;
-    *)
-        echo unknown
-        ;;
-esac
+fi
+
+echo unknown

@@ -14,7 +14,7 @@ stack.settings.write_default_settings_file(overwrite=True)
 </stack:script>
 
 <!-- Make sure to add the frontend box, and enable all added pallets for both the default and frontend box. -->
-<stack:script stack:shell='/opt/stack/bin/python3' stack:stage="install-post" stack:cond="platform != 'aws' and not barnacle">
+<stack:script stack:shell='/opt/stack/bin/python3' stack:stage="install-post" stack:cond="platform not in ['aws', 'docker'] and not barnacle">
 import pathlib
 import sys
 import subprocess
@@ -47,17 +47,17 @@ subprocess.run([cmd, "enable", "pallet", r"%", "box=frontend"], check = True)
 </stack:script>
 
 <!-- Make sure the config we set up is synced. -->
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
 /opt/stack/bin/stack sync config
 </stack:script>
 
 <!-- Make sure pip is installed. This also installs setuptools. -->
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
 /opt/stack/bin/python3 -m ensurepip
 </stack:script>
 
 <!-- Add the hypervisor appliance to the frontend -->
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
 /opt/stack/bin/stack add appliance hypervisor node=hypervisor
 /opt/stack/bin/stack add appliance attr hypervisor attr=hypervisor value=True
 </stack:script>

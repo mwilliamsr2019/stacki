@@ -1,0 +1,30 @@
+<graph>
+
+	<description>
+	Ubuntu frontend provisioning services.
+	</description>
+
+	<order head="apache">
+		<tail>pxe</tail>
+		<tail>profile-server</tail>
+		<tail>uefi-server</tail>
+	</order>
+
+	<order head="database-data">
+		<tail>pxe</tail>
+		<tail>dhcp-server</tail>
+	</order>
+
+	<order head="pxe">
+		<tail>dhcp-server</tail>
+		<tail>uefi-server</tail>
+	</order>
+
+	<edge from="server" cond="platform != 'docker'">
+		<to>pxe</to>
+		<to>dhcp-server</to>
+		<to>profile-server</to>
+		<to>uefi-server</to>
+	</edge>
+
+</graph>

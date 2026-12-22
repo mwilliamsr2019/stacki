@@ -1,0 +1,41 @@
+<stack:stack>
+
+	<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
+		<stack:file stack:name="/tmp/dump-bootaction.json">
+{
+	"bootaction": []
+}
+		</stack:file>
+	</stack:script>
+
+	<stack:script stack:stage="install-post" stack:cond="platform == 'docker'">
+		<stack:file stack:name="/tmp/dump-bootaction.json">
+{
+	"bootaction": [
+		{
+			"name": "default",
+			"type": "install",
+			"os": "ubuntu",
+			"kernel": "localboot 0"
+		}
+	]
+}
+		</stack:file>
+	</stack:script>
+
+	<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
+		<stack:file stack:name="/tmp/dump-bootaction.json">
+{
+	"bootaction": [
+		{
+			"name": "default",
+			"type": "install",
+			"os": "ubuntu",
+			"kernel": "ubuntu-install"
+		}
+	]
+}
+		</stack:file>
+	</stack:script>
+
+</stack:stack>

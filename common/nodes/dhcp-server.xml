@@ -6,11 +6,18 @@
 
 <stack:package stack:cond="os == 'redhat'">dhcp</stack:package>
 <stack:package stack:cond="os == 'sles'">dhcp-server</stack:package>
+<stack:package stack:cond="os == 'ubuntu'">isc-dhcp-server</stack:package>
 
 
-<stack:script stack:stage="install-post">
+<stack:script stack:stage="install-post" stack:cond="os != 'ubuntu'">
 /usr/bin/systemctl enable dhcpd
 /opt/stack/bin/stack report dhcpd | /opt/stack/bin/stack report script | sh
+</stack:script>
+
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+/usr/bin/systemctl enable isc-dhcp-server
+/opt/stack/bin/stack report dhcpd | /opt/stack/bin/stack report script | /bin/bash
+/usr/bin/systemctl restart isc-dhcp-server
 </stack:script>
 
 <stack:script stack:stage="install-post" stack:cond="os == 'sles'">

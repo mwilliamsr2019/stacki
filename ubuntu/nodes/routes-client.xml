@@ -1,0 +1,12 @@
+<stack:stack>
+
+	<stack:description>
+	Configure Ubuntu static and default routes with Netplan.
+	</stack:description>
+
+	<stack:script stack:stage="install-post">
+		<stack:report stack:name="host.route">&hostname;</stack:report>
+		netplan generate
+	</stack:script>
+
+</stack:stack>

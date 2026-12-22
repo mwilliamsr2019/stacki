@@ -15,7 +15,7 @@ https://github.com/Teradata/stacki/blob/master/LICENSE.txt
 
 <stack:script stack:stage="install-post"
 	      stack:cond="not (os == 'sles' and os.version == '11.x')">
-/usr/bin/systemctl enable checklist
+/usr/bin/systemctl enable /usr/lib/systemd/system/checklist.service
 </stack:script>
 
 <stack:script stack:stage="install-post"

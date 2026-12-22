@@ -14,6 +14,8 @@
 # https://github.com/Teradata/stacki/blob/master/LICENSE.txt
 # @copyright@
 
+set -euo pipefail
+
 STACK=/opt/stack/bin/stack
 
 # Untar the stacki.tar pallet and install what we need to build a
@@ -27,47 +29,28 @@ tar -xf stacki.tar -C /export/stack/pallets
 
 pushd /export/stack/pallets
 package_dir=""
-for candidate in stacki/*/*/*/*/DEBS stacki/*/*/*/*/debs stacki/*/*/*/*/RPMS; do
-	if [ -d "$candidate" ]; then
+for candidate in stacki/*/*/*/*/DEBS; do
+	if [ -d "$candidate" ] && compgen -G "$candidate/*.deb" >/dev/null; then
 		package_dir="$candidate"
 		break
 	fi
 done
 
-if [ -n "$package_dir" ] && [ -d "$package_dir" ]; then
-	pushd "$package_dir"
-	for pkg in foundation-python stack-command stack-pylib; do
-		if ls $pkg-*.deb >/dev/null 2>&1; then
-			dpkg -i $pkg-*.deb
-			apt-get install -y --fix-broken
-		elif ls $pkg-*.rpm >/dev/null 2>&1; then
-			yum install -y $pkg-*.rpm
-		fi
-	done
-	popd
+if [ -z "$package_dir" ]; then
+	echo "No Debian packages found in the Stacki pallet" >&2
+	exit 1
 fi
+
+cat > /etc/apt/sources.list.d/stacki.list <<EOF
+deb [trusted=yes] file:/export/stack/pallets/$package_dir ./
+EOF
+apt-get update
+apt-get install -y foundation-python stack-command stack-pylib stack-docker
 
 popd
 
 echo /opt/stack/lib > /etc/ld.so.conf.d/stacki.conf
 ldconfig
-
-# Add Stacki to the package repositories (yum only right now)
-
-pushd /export/stack/pallets/stacki/*/*/*/*
-url=`pwd`
-popd
-
-if [ -d /etc/yum.repos.d ]; then
-	cat > /etc/yum.repos.d/stacki.repo <<EOF
-[stacki]
-name=stacki
-baseurl=file://$url
-assumeyes=1
-gpgcheck=no
-EOF
-fi
-
 
 # Build rolls.xml file for the stack pallet
 
@@ -99,8 +82,6 @@ echo platform:docker  >> site.attrs
 $STACK list node xml server attrs=site.attrs > profile.xml
 cat profile.xml | $STACK list host profile chapter=main profile=bash > profile.sh
 bash profile.sh -spackages
-
-systemctl disable firewalld # this breaks docker-compose
 
 # finish the barnacle when container is run
 systemctl enable stack-docker-barnacle

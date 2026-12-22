@@ -1,0 +1,26 @@
+<stack:stack>
+
+	<stack:description>
+	Ubuntu SSH client and server packages.
+	</stack:description>
+
+	<stack:package>
+		openssh-client
+		openssh-server
+	</stack:package>
+
+	<stack:script stack:stage="install-post">
+		<stack:file stack:name="/etc/ssh/ssh_config">
+Host *
+	CheckHostIP             no
+	ForwardX11              yes
+	ForwardAgent            yes
+	StrictHostKeyChecking   no
+		</stack:file>
+
+		chmod a+rx /root
+		mkdir -p /root/.ssh
+		chmod a+rx /root/.ssh
+	</stack:script>
+
+</stack:stack>

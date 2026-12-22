@@ -25,6 +25,10 @@ mod_ssl
 apache2
 </stack:package>
 
+<stack:package stack:cond="os == 'ubuntu'">
+apache2
+</stack:package>
+
 <stack:package>curl</stack:package>
 
 <!-- COMMON -->
@@ -58,15 +62,13 @@ DocumentRoot "/var/www/html"
 <Directory "/var/www">
 	Options FollowSymLinks Indexes ExecCGI
 	AllowOverride None
-	Order allow,deny
-	Allow from all
+	Require all granted
 </Directory>
 
 <Directory "/var/www/html">
 	Options FollowSymLinks Indexes ExecCGI
 	AllowOverride None
-	Order allow,deny
-	Allow from all
+	Require all granted
 </Directory>
 ]]>
 </stack:file>
@@ -120,6 +122,24 @@ LoadModule unixd_module modules/mod_unixd.so
 
 <!-- Enable Apache at boot -->
 /bin/systemctl enable httpd
+</stack:script>
+
+<!-- UBUNTU -->
+<stack:script stack:stage="install-post" stack:cond="os == 'ubuntu'">
+getent group apache >/dev/null || groupadd --system apache
+usermod --append --groups apache www-data
+sed -i 's/^export APACHE_RUN_GROUP=.*/export APACHE_RUN_GROUP=apache/' /etc/apache2/envvars
+
+mkdir -p /usr/lib/apache2/modules
+ln -s --force /opt/stack/etc/apache-stack.conf /etc/apache2/conf-enabled/stack.conf
+ln -s --force /opt/stack/lib/python3.*/site-packages/mod_wsgi/server/mod_wsgi-*.so /usr/lib/apache2/modules/mod_wsgi.so
+
+<stack:file stack:name="/etc/apache2/mods-available/wsgi.load">
+LoadModule wsgi_module /usr/lib/apache2/modules/mod_wsgi.so
+</stack:file>
+
+/usr/sbin/a2enmod wsgi cgid
+/usr/bin/systemctl enable apache2
 </stack:script>
 
 <!-- SLES -->

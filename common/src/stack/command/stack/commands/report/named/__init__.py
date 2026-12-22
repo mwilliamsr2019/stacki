@@ -55,14 +55,16 @@ class Command(stack.commands.report.command):
 		for row in self.call('list.network', [ 'dns=true' ]):
 			networks.append(row)
 
-		local_conf = pathlib.Path('/opt/stack/share/templates/named.conf.j2')
-		if local_conf.is_file():
-			template_file = jinja2.Template(local_conf.read_text(), lstrip_blocks=True, trim_blocks=True)
+		template_path = pathlib.Path('/opt/stack/share/templates/named.conf.j2')
+		if template_path.is_file():
+			template_file = jinja2.Template(template_path.read_text(), lstrip_blocks=True, trim_blocks=True)
 		else:
 			raise CommandError(self, 'Unable to parse template file: /opt/stack/share/templates/named.conf.j2')
 
-		s = '<stack:file stack:name="/etc/named.conf" stack:perms="0644">\n'
 		template_vars = {'edit_warning': stack.text.DoNotEdit()}
+		config_file = '/etc/named.conf'
+		local_conf_file = '/etc/named.conf.local'
+		rndc_key_file = '/etc/rndc.key'
 
 		acl = ['127.0.0.0/24']
 		for network in networks:
@@ -102,6 +104,18 @@ class Command(stack.commands.report.command):
 				'localzone': 'localhost.zone',
 				'loopzone': '127.0.0.zone',
 			})
+		elif self.os == 'ubuntu':
+			config_file = '/etc/bind/named.conf'
+			local_conf_file = '/etc/bind/named.conf.local'
+			rndc_key_file = '/etc/bind/rndc.key'
+			template_vars.update({
+				'directory': '/var/lib/bind',
+				'dumpfile': '/var/cache/bind/cache_dump.db',
+				'statfile': '/var/cache/bind/named_stats.txt',
+				'hintfile': '/usr/share/dns/root.hints',
+				'localzone': '/etc/bind/db.local',
+				'loopzone': '/etc/bind/db.127',
+			})
 
 		# Generate the Forward Lookups
 		fw_zones = []
@@ -134,10 +148,15 @@ class Command(stack.commands.report.command):
 		template_vars['revzones'] = rev_zones
 
 		# Check if there are local modifications to named.conf
-		local_conf = pathlib.Path('/etc/named.conf.local')
-		if local_conf.is_file():
-			template_vars['local_conf'] = local_conf.read_text()
+		local_config = pathlib.Path(local_conf_file)
+		template_vars.update({
+			'local_conf_file': local_conf_file,
+			'rndc_key_file': rndc_key_file,
+		})
+		if local_config.is_file():
+			template_vars['local_conf'] = local_config.read_text()
 
+		s = f'<stack:file stack:name="{config_file}" stack:perms="0644">\n'
 		s += template_file.render(template_vars)
 
 		s += '</stack:file>\n'

@@ -7,6 +7,7 @@
 #
 
 import ipaddress
+import shlex
 
 from stack.argument_processors.host import HostArgProcessor
 from stack.argument_processors.network import NetworkArgProcessor
@@ -157,6 +158,18 @@ class Command(HostArgProcessor, NetworkArgProcessor, stack.commands.report.comma
 		tz = self.attrs[host].get('Kickstart_Timezone')
 		if not tz:
 			tz = 'UTC'
+		if self.attrs[host].get('os') == 'ubuntu':
+			self.addOutput(
+				host,
+				f'timedatectl set-timezone {shlex.quote(tz)}'
+			)
+			self.addOutput(
+				host, '<stack:file stack:name="/etc/timezone" stack:perms="0644">'
+			)
+			self.addOutput(host, tz)
+			self.addOutput(host, '</stack:file>')
+			return
+
 		self.addOutput(host, '<stack:file stack:name="/etc/sysconfig/clock" stack:perms="0644">')
 		self.addOutput(host, stack.text.DoNotEdit())
 		self.addOutput(host, "# Hardware clock is set to UTC")
@@ -202,6 +215,12 @@ class Command(HostArgProcessor, NetworkArgProcessor, stack.commands.report.comma
 
 			if self.osversion == '11.x':
 				protocol = 'ntp'
+
+			if self.attrs[host].get('os') == 'ubuntu' and protocol == 'ntp':
+				raise CommandError(
+					self,
+					f'Ubuntu host {host} supports time.protocol=chrony, not ntp.'
+				)
 
 			self.timeservers = self.getNTPServers(host)
 			if len(self.timeservers) == 0:

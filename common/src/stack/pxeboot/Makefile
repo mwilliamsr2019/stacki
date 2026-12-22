@@ -12,7 +12,7 @@
 
 PKGROOT		= /export/stack/sbin/
 ROLLROOT	= ../../../..
-DEPENDS.FILES	= $(wildcard *.cgi)
+DEPENDS.FILES	= $(wildcard *.cgi) stage-ubuntu-pxe
 
 include $(STACKBUILD)/etc/CCRules.mk
 
@@ -23,4 +23,6 @@ install::
 	(								\
 		$(INSTALL) -m 0755 *.cgi $(ROOT)/$(PKGROOT) ;		\
 	)
+	mkdir -p $(ROOT)/opt/stack/bin
+	$(INSTALL) -m 0755 stage-ubuntu-pxe $(ROOT)/opt/stack/bin/stack-stage-ubuntu-pxe
 

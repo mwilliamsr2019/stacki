@@ -16,7 +16,7 @@ PYAPI		= $(wildcard api/*.py)
 PKGROOT		= /opt/stack
 ROLLROOT	= ../../../..
 DEPENDS.DIRS	= stack
-RPM.REQUIRES    = foundation-python-PyYAML
+DEB.DEPENDS     = foundation-python-pyyaml
 
 include $(STACKBUILD)/etc/CCRules.mk
 
@@ -24,7 +24,7 @@ dump-info::
 	@echo "STACK_RELEASE   = $(STACK_RELEASE)"
 	@echo "STACK_VERSION   = $(STACK_VERSION)"
 
-bootstrap: install-rpm
+bootstrap: install-package
 
 build:
 

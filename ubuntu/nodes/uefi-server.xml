@@ -1,0 +1,22 @@
+<stack:stack>
+
+	<stack:package stack:cond="platform != 'docker'">
+		grub-efi-amd64-signed
+		shim-signed
+	</stack:package>
+
+	<stack:script stack:stage="install-post" stack:cond="platform != 'docker'">
+	mkdir -p /tftpboot/pxelinux/uefi
+	install -m 0644 /usr/lib/shim/shimx64.efi.signed.latest \
+		/tftpboot/pxelinux/uefi/shim.efi
+	install -m 0644 /usr/lib/grub/x86_64-efi-signed/grubnetx64.efi.signed \
+		/tftpboot/pxelinux/uefi/grubx64.efi
+
+	<stack:file stack:name="/tftpboot/pxelinux/uefi/grub.cfg" stack:perms="0644">
+insmod efinet
+insmod tftp
+configfile (tftp,${net_default_server})/uefi/grub.cfg-${net_default_ip}
+	</stack:file>
+	</stack:script>
+
+</stack:stack>

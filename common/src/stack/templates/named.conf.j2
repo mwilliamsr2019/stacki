@@ -1,5 +1,5 @@
 {{ edit_warning }}
-# Site additions go in /etc/named.conf.local
+# Site additions go in {{ local_conf_file }}
 
 acl private {
 	{{ acl_list|join(';') }};
@@ -55,9 +55,9 @@ zone "{{ zone.zone }}.in-addr.arpa" {
 {% endfor %}
 {% if local_conf is defined %}
 
-# Imported from /etc/named.conf.local
+# Imported from {{ local_conf_file }}
 {{ local_conf }}
 {% endif %}
 
-include "/etc/rndc.key";
+include "{{ rndc_key_file }}";
 

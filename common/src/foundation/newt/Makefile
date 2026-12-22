@@ -10,11 +10,11 @@ DEPENDS.FILES	= newt-$(VERSION).tar.gz
 
 include $(STACKBUILD)/etc/CCRules.mk
 
-BOOTSTRAP = slang-devel popt-devel
+BOOTSTRAP = libslang2-dev libpopt-dev
 
 bootstrap:
 	$(STACKBUILD)/bin/package-install $(BOOTSTRAP)
-	$(MAKE) install-rpm
+	$(MAKE) install-package
 
 build:
 	tar -xzf newt-$(VERSION).tar.gz

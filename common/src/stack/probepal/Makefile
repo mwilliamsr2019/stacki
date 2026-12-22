@@ -8,7 +8,7 @@
 ROLLROOT = ../../../..
 include $(STACKBUILD)/etc/CCRules.mk
 
-bootstrap: install-rpm
+bootstrap: install-package
 
 build:
 

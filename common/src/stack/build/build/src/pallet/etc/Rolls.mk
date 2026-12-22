@@ -66,7 +66,7 @@ endif
 
 .PHONY: roll
 preroll::
-roll: rpm-mkdirs preroll $(TARGET_PKG)s roll-$(ROLL).xml 
+roll: package-mkdirs preroll $(TARGET_PKG)s roll-$(ROLL).xml
 	(								\
 		cd $(REDHAT.ROOT);					\
 		rm -rf disk*;						\

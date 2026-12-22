@@ -15,11 +15,11 @@ ROLLROOT	= ../../../..
 DEPENDS.DIRS	= stack
 DEPENDS.FILES	= stack.py
 PY.TEST.FLAGS   = -s
-RPM.REQUIRES	= foundation-python-Jinja2 foundation-python-jsoncomment foundation-python-PyYAML foundation-python-PyMySQL stack-templates
+DEB.DEPENDS	= foundation-python-jinja2, foundation-python-jsoncomment, foundation-python-pyyaml, foundation-python-pymysql, foundation-python-netifaces, stack-templates, stack-mq, stack-probepal
 
 include $(STACKBUILD)/etc/CCRules.mk
 
-bootstrap: install-rpm
+bootstrap: install-package
 
 doc:
 	$(STACKBUILD)/src/pallet/etc/doc/genrcldocs stacki markdoc

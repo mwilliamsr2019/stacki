@@ -15,7 +15,8 @@ class Implementation(stack.commands.Implementation):
 	"""
 
 	def client(self, host):
-		self.owner.addOutput(host, '<stack:file stack:name="/etc/chrony.conf">')
+		chrony_conf = self._config_path(host)
+		self.owner.addOutput(host, f'<stack:file stack:name="{chrony_conf}">')
 		self.owner.addOutput(host, stack.text.DoNotEdit())
 
 		self.owner.addOutput(host, "# NTP/Chrony Servers to Sync from.")
@@ -53,7 +54,8 @@ class Implementation(stack.commands.Implementation):
 
 	def server(self, host):
 
-		self.owner.addOutput(host, '<stack:file stack:name="/etc/chrony.conf">')
+		chrony_conf = self._config_path(host)
+		self.owner.addOutput(host, f'<stack:file stack:name="{chrony_conf}">')
 		self.owner.addOutput(host, stack.text.DoNotEdit())
 
 		self.owner.addOutput(host, "# NTP/Chrony Servers to Sync from.")
@@ -87,7 +89,8 @@ class Implementation(stack.commands.Implementation):
 
 	def run(self, host):
 
-		self.owner.addOutput(host, "systemctl stop chronyd")
+		service = 'chrony' if self.owner.attrs[host].get('os') == 'ubuntu' else 'chronyd'
+		self.owner.addOutput(host, f'systemctl stop {service}')
 		if self.owner.appliance == "frontend":
 			self.server(host)
 		else:
@@ -96,5 +99,10 @@ class Implementation(stack.commands.Implementation):
 		if self.owner.timeservers:
 			self.owner.addOutput(host, "/usr/sbin/chronyd -q 'server %s iburst'" % self.owner.timeservers[0])
 
-		self.owner.addOutput(host, "systemctl enable chronyd")
-		self.owner.addOutput(host, 'systemctl start chronyd')
+		self.owner.addOutput(host, f'systemctl enable {service}')
+		self.owner.addOutput(host, f'systemctl start {service}')
+
+	def _config_path(self, host):
+		if self.owner.attrs[host].get('os') == 'ubuntu':
+			return '/etc/chrony/chrony.conf'
+		return '/etc/chrony.conf'

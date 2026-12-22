@@ -29,5 +29,9 @@ t the
 
 		self.report('report.dhcpd')
 
+		if self.os == 'ubuntu':
+			subprocess.run(['/usr/bin/systemctl', 'restart', 'isc-dhcp-server'], check=True)
+			return
+
 		subprocess.call(['/sbin/service', 'dhcpd', 'restart'],
 				stdout=open('/dev/null'), stderr=open('/dev/null'))

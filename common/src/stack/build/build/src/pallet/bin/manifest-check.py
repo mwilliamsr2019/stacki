@@ -19,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 import stack.util
-from stack.file import RPMFile
+from stack.file import DEBFile
 
 if len(sys.argv) < 3:
 	print('error - use make manifest-check')
@@ -38,10 +38,9 @@ try:
 except:
 	release = None
 
-# Gather all .rpm files under the RPMS folder in the buildpath.
-# If the path doesn't exist, or no .rpm files exist, glob will return an empty list.
+# Gather all Debian packages under the DEBS folder in the buildpath.
 builtfiles = [
-	RPMFile(str(pkg)) for pkg in Path(buildpath).joinpath("RPMS").resolve().glob("**/*.rpm")
+	DEBFile(str(pkg)) for pkg in Path(buildpath).joinpath("DEBS").resolve().glob("**/*.deb")
 ]
 
 manifests = [ ]
@@ -93,9 +92,9 @@ if not found:
 built = []
 notmanifest = []
 
-for rpm in builtfiles:
+for deb in builtfiles:
 	try:
-		pkg = rpm.getPackageName()
+		pkg = deb.getPackageName()
 		if pkg in manifest:
 			if pkg not in built:
 				#
